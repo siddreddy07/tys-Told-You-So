@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Sticker-book theme: cream paper, white cards, colour comes from the stickers. */
+
+@theme inline {
+  --font-sans: var(--font-body-face);
+  --font-display: var(--font-display-face);
+
+  --color-background: var(--background);
+  --color-foreground: var(--ink);
+  --color-card: #ffffff;
+  --color-card-foreground: var(--ink);
+  --color-popover: #ffffff;
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--butter-soft);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--paper-dark);
+  --color-muted-foreground: var(--ink-soft);
+  --color-accent: var(--butter-soft);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: #e5484d;
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--ink);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-paper-dark: var(--paper-dark);
+  --color-butter-soft: var(--butter-soft);
+  --color-mint-soft: var(--mint-soft);
+  --color-pink-soft: var(--pink-soft);
+
+  --radius: 1rem;
+}
+
+:root {
+  --background: #fff8ef;
+  --ink: #26222b;
+  --ink-soft: #6b6470;
+  --line: #efe4d4;
+  --paper-dark: #f7eddf;
+  --butter-soft: #fff0bf;
+  --mint-soft: #d4f5df;
+  --pink-soft: #ffdbe6;
+  --shadow-card:
+    0 1px 0 rgb(38 34 43 / 0.04), 0 18px 40px -22px rgb(38 34 43 / 0.28);
+}
+
+@layer base {
+  /* No visible scrollbars anywhere; areas still scroll by touch, wheel and keys. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
+  html {
+    @apply font-sans;
+  }
+  /* A butter-yellow receipt strip across the top, ending in a torn zig-zag edge:
+     the same receipt the cat holds in the logo. Everything else stays flat cream. */
+  body {
+    @apply bg-background text-foreground;
+    --strip: 11rem;
+    background:
+      /* the dashed "cut here" line printed just above the tear */
+      repeating-linear-gradient(90deg, #f1d98a 0 10px, transparent 0 18px) 0
+        calc(var(--strip) - 14px) / 100% 2px no-repeat,
+      conic-gradient(
+          from -45deg at bottom,
+          var(--butter-soft) 90deg,
+          transparent 0
+        )
+        0 var(--strip) / 22px 11px repeat-x,
+      linear-gradient(var(--butter-soft), var(--butter-soft)) 0 0 / 100%
+        var(--strip) no-repeat,
+      var(--background);
+  }
+  @media (min-width: 768px) {
+    body {
+      --strip: 13rem;
+    }
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
+
+/* A sticker next to a link gives a little wiggle when the link is pointed at. */
+.sticker-wiggle {
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+a:hover > .sticker-wiggle,
+a:focus-visible > .sticker-wiggle {
+  transform: rotate(-10deg) scale(1.15);
+}
+
+/* The keeper cat's gentle idle bob on the welcome screen. */
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A piece of paper torn off the receipt roll: zig-zag bottom edge.
+   Pair with drop-shadow (not box-shadow, which the mask would clip). */
+.receipt {
+  --tooth: 10px;
+  mask:
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) 0 100% /
+      calc(var(--tooth) * 2) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px)
+      no-repeat;
+  padding-bottom: calc(var(--tooth) + 1.25rem);
+}
+
+/* The torn top edge of the footer, teeth pointing up into the page. */
+.tear-up {
+  height: 11px;
+  background: conic-gradient(from 135deg at top, var(--ink) 90deg, #0000 0) 0
+    0 / 22px 11px repeat-x;
+}
