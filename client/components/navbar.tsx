@@ -1,0 +1,104 @@
+"use client"
+
+import Link from "next/link"
+import { useEffect } from "react"
+import { usePathname } from "next/navigation"
+import { CherrySticker, CoffeeSticker, SparklesSticker } from "stick-it-up"
+
+import { Avatar } from "@/components/avatar"
+import { TysMark } from "@/components/tys-mark"
+import { cn } from "@/lib/utils"
+import { useAddDrawer } from "@/store/use-add-drawer"
+import { useUserStore } from "@/store/use-user-store"
+
+const links = [
+  { label: "Home", href: "/", Sticker: TysMark },
+  { label: "My Stuff", href: "/my-stuff", Sticker: CherrySticker },
+  { label: "Documents", href: "/documents", Sticker: CoffeeSticker },
+  { label: "Reminders", href: "/reminders", Sticker: SparklesSticker },
+]
+
+/**
+ * Always visible. Phones: a slim top bar (logo + Add) and the four tabs fixed
+ * at the bottom, in thumb reach. Desktop: one bar that stays at the top.
+ */
+export function Navbar() {
+  const pathname = usePathname()
+  const setAddOpen = useAddDrawer((s) => s.setOpen)
+
+  // Load the saved name and settings from localStorage once, after the first render.
+  useEffect(() => {
+    useUserStore.persist.rehydrate()
+  }, [])
+
+  return (
+    <header className="sticky top-0 z-40 shrink-0 px-4 pt-3 pb-2 md:px-6 lg:pt-4">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-6xl items-center gap-2 rounded-full border border-line bg-white p-1.5 shadow-[var(--shadow-card)] lg:p-2"
+      >
+        <Link
+          href="/"
+          className="flex items-center gap-2 rounded-full py-0.5 pr-3 pl-1"
+        >
+          <TysMark size={36} priority className="sticker-wiggle" />
+          <span className="font-display text-lg leading-none font-extrabold tracking-tight lg:text-[1.35rem]">
+            Told You So
+          </span>
+        </Link>
+
+        <ul className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:static lg:flex lg:flex-1 lg:justify-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0">
+          {links.map(({ label, href, Sticker }) => {
+            const active =
+              href === "/" ? pathname === "/" : pathname.startsWith(href)
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 rounded-2xl py-1 text-xs font-bold transition-colors lg:h-12 lg:flex-row lg:gap-2 lg:rounded-full lg:pr-4 lg:pl-2 lg:text-[0.95rem]",
+                    active
+                      ? "bg-butter-soft text-ink"
+                      : "text-ink-soft hover:bg-paper-dark hover:text-ink"
+                  )}
+                >
+                  <Sticker size={28} className="sticker-wiggle" />
+                  {label}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          className={cn(
+            "ml-auto flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-bold text-white transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 lg:h-12",
+            "lg:ml-0"
+          )}
+        >
+          <span aria-hidden="true" className="text-xl leading-none">
+            +
+          </span>
+          Add
+        </button>
+
+        <Link
+          href="/settings"
+          aria-label="Settings"
+          className="shrink-0 rounded-full transition-transform hover:-translate-y-0.5"
+        >
+          {/* Same avatar as everywhere; a dark ring marks the Settings page. */}
+          <Avatar
+            className={cn(
+              "lg:size-12",
+              pathname === "/settings" && "border-ink"
+            )}
+          />
+        </Link>
+      </nav>
+    </header>
+  )
+}
