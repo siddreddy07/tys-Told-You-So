@@ -1,0 +1,208 @@
+"use client"
+
+import { Loader2 } from "lucide-react"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { Avatar } from "@/components/avatar"
+import { PageHeading } from "@/components/page-heading"
+import { todayISO } from "@/lib/dates"
+import { cn } from "@/lib/utils"
+import { useAuthStore } from "@/store/use-auth-store"
+import { useDocumentsStore } from "@/store/use-documents-store"
+import { useRemindersStore } from "@/store/use-reminders-store"
+import { useServiceStore } from "@/store/use-service-store"
+import { useStuffStore } from "@/store/use-stuff-store"
+import { useUserStore } from "@/store/use-user-store"
+
+const nudgeOptions = [7, 15, 30, 60]
+
+const card = "rounded-3xl border border-line bg-white p-4"
+
+export default function SettingsPage() {
+  const name = useUserStore((s) => s.name)
+  const setName = useUserStore((s) => s.setName)
+  const nudgeDays = useUserStore((s) => s.nudgeDays)
+  const setNudgeDays = useUserStore((s) => s.setNudgeDays)
+
+  const user = useAuthStore((s) => s.user)
+  const authStatus = useAuthStore((s) => s.status)
+  const openAuth = useAuthStore((s) => s.setDialogOpen)
+  const signOut = useAuthStore((s) => s.signOut)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  async function logOut() {
+    setLoggingOut(true)
+    try {
+      await signOut()
+      toast.success("Logged out. Your stuff on this device stays put.")
+    } catch (error) {
+      toast.error((error as Error).message)
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
+  const [draft, setDraft] = useState<string>()
+  const [confirmWipe, setConfirmWipe] = useState(false)
+
+  function exportData() {
+    const data = {
+      exportedOn: todayISO(),
+      things: useStuffStore.getState().products,
+      documents: useDocumentsStore
+        .getState()
+        .documents.map(({ url: _url, ...d }) => d),
+      reminders: useRemindersStore.getState().reminders,
+      repairs: useServiceStore.getState().records,
+    }
+    const link = document.createElement("a")
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
+    )
+    link.download = `told-you-so-${todayISO()}.json`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
+
+  function wipe() {
+    useStuffStore.setState({ products: [] })
+    useDocumentsStore.setState({ documents: [] })
+    useRemindersStore.setState({ reminders: [] })
+    useServiceStore.setState({ records: [] })
+    setName("")
+    setConfirmWipe(false)
+  }
+
+  return (
+    <div className="mx-auto box-content max-w-6xl px-4 pt-4 md:px-6 md:pt-8">
+      <div className="mx-auto max-w-xl space-y-3">
+        <PageHeading title="Settings" />
+
+        {/* Account */}
+        {authStatus === "signed-in" && user ? (
+          <div className={cn(card, "flex items-center gap-3")}>
+            <Avatar />
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="block font-extrabold">Signed in</span>
+              <span className="block truncate text-ink-soft">{user.email}</span>
+            </p>
+            <button
+              type="button"
+              onClick={logOut}
+              disabled={loggingOut}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-full border-2 border-line px-4 text-sm font-bold hover:bg-paper-dark disabled:opacity-70"
+            >
+              {loggingOut && <Loader2 className="size-4 animate-spin" />}
+              {loggingOut ? "Logging out…" : "Log out"}
+            </button>
+          </div>
+        ) : (
+          <div className={cn(card, "flex items-center gap-3 bg-butter-soft")}>
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="font-extrabold">Saved on this device only.</span>{" "}
+              Sign up so a lost phone doesn’t take your bills with it.
+            </p>
+            <button
+              type="button"
+              disabled={authStatus === "loading"}
+              onClick={() => openAuth(true)}
+              className="h-10 shrink-0 rounded-full bg-ink px-4 text-sm font-bold text-white disabled:opacity-60"
+            >
+              Sign up
+            </button>
+          </div>
+        )}
+
+        <div className={card}>
+          <label
+            htmlFor="settings-name"
+            className="mb-1.5 block font-extrabold"
+          >
+            Your name
+          </label>
+          <input
+            id="settings-name"
+            value={draft ?? name}
+            maxLength={30}
+            placeholder="Anonymous"
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+              if (draft !== undefined) setName(draft)
+              setDraft(undefined)
+            }}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className="h-11 w-full rounded-2xl border-2 border-line px-4 outline-none focus:border-ink"
+          />
+        </div>
+
+        <div className={card}>
+          <p className="font-extrabold">Nudge me before a warranty ends</p>
+          <div className="mt-2 grid grid-cols-4 gap-2">
+            {nudgeOptions.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setNudgeDays(d)}
+                aria-pressed={nudgeDays === d}
+                className={cn(
+                  "h-10 rounded-full border-2 text-sm font-bold active:scale-95",
+                  nudgeDays === d
+                    ? "border-ink bg-ink text-white"
+                    : "border-line hover:bg-paper-dark"
+                )}
+              >
+                {d} days
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={cn(card, "divide-y divide-line py-1")}>
+          <button
+            type="button"
+            onClick={exportData}
+            className="flex h-12 w-full items-center justify-between font-bold"
+          >
+            Download all my data
+            <span className="text-sm font-normal text-ink-soft">.json</span>
+          </button>
+          {confirmWipe ? (
+            <div className="py-3">
+              <p className="font-extrabold">
+                Delete everything on this device?
+              </p>
+              <p className="text-sm text-ink-soft">
+                Things, documents, reminders and repairs. This can’t be undone.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={wipe}
+                  className="h-10 rounded-full bg-[#b42330] px-4 text-sm font-bold text-white"
+                >
+                  Yes, delete it all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmWipe(false)}
+                  className="h-10 rounded-full border-2 border-line px-4 text-sm font-bold"
+                >
+                  Keep it
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmWipe(true)}
+              className="flex h-12 w-full items-center font-bold text-[#b42330]"
+            >
+              Delete all my data
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
