@@ -1,0 +1,82 @@
+import { and, desc, eq } from "drizzle-orm"
+
+import { db } from "../config/db.js"
+import { bills } from "../db/schema.js"
+import { getCard } from "./warranty-card.service.js"
+
+function expected(status, message) {
+  return Object.assign(new Error(message), { status, expected: true })
+}
+
+/** Matches one bill, only if it belongs to this user. */
+const ownBill = (userId, id) => and(eq(bills.id, id), eq(bills.userId, userId))
+
+/** The card must be the user's own (getCard throws 404 if not) and must not have a bill yet. */
+async function checkCardFree(userId, warrantyCardId, billId) {
+  await getCard(userId, warrantyCardId)
+  const [taken] = await db
+    .select({ id: bills.id })
+    .from(bills)
+    .where(eq(bills.warrantyCardId, warrantyCardId))
+  if (taken && taken.id !== billId) {
+    throw expected(409, "This warranty card already has a bill")
+  }
+}
+
+/** Two requests racing for the same card: the unique constraint catches the second one. */
+function isDuplicateCard(error) {
+  return (error.code ?? error.cause?.code) === "23505"
+}
+
+export async function listBills(userId) {
+  return db
+    .select()
+    .from(bills)
+    .where(eq(bills.userId, userId))
+    .orderBy(desc(bills.createdAt))
+}
+
+export async function getBill(userId, id) {
+  const [bill] = await db.select().from(bills).where(ownBill(userId, id))
+  if (!bill) throw expected(404, "Bill not found")
+  return bill
+}
+
+export async function createBill(userId, { warrantyCardId, ...file }) {
+  if (warrantyCardId) await checkCardFree(userId, warrantyCardId)
+  try {
+    const [created] = await db
+      .insert(bills)
+      .values({ ...file, userId, warrantyCardId: warrantyCardId ?? null })
+      .returning()
+    return created
+  } catch (error) {
+    if (isDuplicateCard(error)) throw expected(409, "This warranty card already has a bill")
+    throw error
+  }
+}
+
+/** Change the file details, link to a card, or unlink (warrantyCardId: null). */
+export async function updateBill(userId, id, changes) {
+  await getBill(userId, id)
+  if (changes.warrantyCardId) await checkCardFree(userId, changes.warrantyCardId, id)
+  try {
+    const [updated] = await db
+      .update(bills)
+      .set(changes)
+      .where(ownBill(userId, id))
+      .returning()
+    return updated
+  } catch (error) {
+    if (isDuplicateCard(error)) throw expected(409, "This warranty card already has a bill")
+    throw error
+  }
+}
+
+export async function deleteBill(userId, id) {
+  const [deleted] = await db
+    .delete(bills)
+    .where(ownBill(userId, id))
+    .returning({ id: bills.id })
+  if (!deleted) throw expected(404, "Bill not found")
+}
