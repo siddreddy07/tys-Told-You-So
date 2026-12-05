@@ -21,14 +21,14 @@ export async function getOrCreateProfile(userId) {
 
 /**
  * The user as the app sees it: Neon Auth's user plus our profile fields (currency is null
- * until picked) and their plan (isPro, proUntil), worked out from their subscription.
+ * until picked) and their plan (isPro, proUntil, proCancelled), worked out from their subscription.
  */
 export async function withProfile(user) {
-  const [{ avatarColor, currency }, { isPro, proUntil }] = await Promise.all([
+  const [{ avatarColor, currency }, plan] = await Promise.all([
     getOrCreateProfile(user.id),
     getPlan(user.id),
   ])
-  return { ...user, avatarColor, currency, isPro, proUntil }
+  return { ...user, avatarColor, currency, ...plan }
 }
 
 /** Changes what the user can change in their profile: for now, their currency. */

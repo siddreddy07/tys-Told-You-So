@@ -32,23 +32,33 @@ export const profiles = pgTable("profiles", {
 })
 
 // The user's Pro plan, one row per user (none = Free). Monthly only for now.
-// Pro isn't stored as a switch: it's worked out from this row every time (lib/plan.js).
+// Kept in step with Dodo Payments by its webhooks. Pro isn't stored as a switch:
+// it's worked out from this row every time (services/subscription.service.js).
 export const subscriptions = pgTable("subscriptions", {
   userId: uuid()
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
-  // razorpay = they pay; comp = we gave it free (testers, friends), set by hand.
-  provider: text({ enum: ["razorpay", "comp"] }).notNull(),
-  // Razorpay's subscription id (sub_…), to match its webhooks. Null for comp.
-  providerSubscriptionId: text().unique(),
+  // dodo = they pay through Dodo Payments; comp = we gave it free (testers, friends), set by hand.
+  provider: text({ enum: ["dodo", "comp"] }).notNull(),
+  subscriptionId: text().unique(), // Dodo's sub_…, to match its webhooks; null for comp
+  customerId: text(), // Dodo's cus_…, for their customer portal later; null for comp
   plan: text({ enum: ["monthly"] }).notNull().default("monthly"),
-  // created: checkout started, not paid yet. active: paid. past_due: a charge failed (3 days' grace).
-  // cancelled: no renewal, Pro until currentPeriodEnd. expired: over.
-  status: text({ enum: ["created", "active", "past_due", "cancelled", "expired"] }).notNull(),
-  currentPeriodEnd: timestamp({ withTimezone: true }), // paid until here; null for comp = no end
+  // Dodo's own statuses. Pro: active, past_due (Dodo's grace), cancelled until the paid month ends.
+  status: text({
+    enum: ["pending", "active", "past_due", "on_hold", "paused", "cancelled", "failed", "expired"],
+  }).notNull(),
+  currentPeriodEnd: timestamp({ withTimezone: true }), // Dodo's next billing date; null for comp = no end
   cancelAtPeriodEnd: boolean().notNull().default(false),
-  pastDueSince: timestamp({ withTimezone: true }), // when a charge first failed, for the grace
+  eventAt: timestamp({ withTimezone: true }), // time of the newest Dodo event applied; older ones are ignored
+  proEmailFor: text(), // the subscription the "You're Pro now" email was sent for, so it goes once
   ...timestamps,
+})
+
+// Every Dodo webhook we've handled, by its webhook-id, so a retried one is never applied twice.
+export const billingEvents = pgTable("billing_events", {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
 // One thing a user owns, with its warranty details.

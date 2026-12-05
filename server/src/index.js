@@ -6,6 +6,8 @@ import { sql } from "./config/db.js"
 import { startEmailSweep } from "./jobs/email-sweep.js"
 import { authRoutes } from "./routes/auth.routes.js"
 import { billRoutes } from "./routes/bill.routes.js"
+import { billingRoutes, billingWebhook } from "./routes/billing.routes.js"
+import { devRoutes } from "./routes/dev.routes.js"
 import { reminderRoutes } from "./routes/reminder.routes.js"
 import { repairRoutes } from "./routes/repair.routes.js"
 import { testimonialRoutes } from "./routes/testimonial.routes.js"
@@ -15,16 +17,21 @@ import { warrantyCardRoutes } from "./routes/warranty-card.routes.js"
 const app = express()
 // The Next.js app. credentials: true lets the browser send and receive the session cookies.
 app.use(cors({ origin: process.env.CLIENT_URL ?? "http://localhost:3000", credentials: true }))
+// Dodo's webhook needs the body exactly as sent to check its signature, so it comes before express.json().
+app.post("/billing/webhook", express.raw({ type: "application/json" }), billingWebhook)
 app.use(express.json())
 app.use(withAuthContext)
 
 app.use("/auth", authRoutes)
 app.use("/warranty-cards", warrantyCardRoutes)
 app.use("/bills", billRoutes)
+app.use("/billing", billingRoutes)
 app.use("/reminders", reminderRoutes)
 app.use("/repairs", repairRoutes)
 app.use("/testimonials", testimonialRoutes)
 app.use("/uploads", uploadRoutes)
+// Email previews, e.g. http://localhost:4000/dev/emails/pro. Never on the live server.
+if (process.env.NODE_ENV !== "production") app.use("/dev", devRoutes)
 
 // Health check: is the server up, and can it reach the database?
 app.get("/health", async (_req, res) => {

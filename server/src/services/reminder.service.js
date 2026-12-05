@@ -20,7 +20,7 @@ function notFound() {
 }
 
 // Free: one of their own reminders at a time. Pro: this many new ones each month.
-const PRO_PER_MONTH = 5
+export const PRO_PER_MONTH = 5
 
 /**
  * A reminder needs at least a day's notice: never today or before.

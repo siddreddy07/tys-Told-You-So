@@ -1,9 +1,11 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm"
+import { and, eq, gte, isNull, lte, ne, or, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { APP_URL, EMAIL_FROM, resend } from "../config/resend.js"
-import { reminderEmail } from "../emails/reminder-email.js"
 import { reminderEmails, reminders, subscriptions, users } from "../db/schema.js"
+import { proTemplate } from "../templates/pro.template.js"
+import { reminderTemplate } from "../templates/reminder.template.js"
+import { PRO_PER_MONTH } from "./reminder.service.js"
 import { isProSql } from "./subscription.service.js"
 
 /*
@@ -80,13 +82,13 @@ async function scheduleEmail(reminder, { before, sendOn }) {
     .returning({ id: reminderEmails.id })
   if (!claim) return false // already scheduled
 
-  const { subject, html, text } = reminderEmail({
+  const { subject, html, text } = reminderTemplate({
     name: reminder.name,
     title: reminder.title,
     due: reminder.due,
     daysLeft: before,
     kind: reminder.kind,
-    url: `${APP_URL}/reminders`,
+    appUrl: APP_URL,
   })
   const { data, error } = await resend.emails.send(
     { from: EMAIL_FROM, to: reminder.email, subject, html, text, scheduledAt: sendTime(sendOn).toISOString() },
@@ -170,4 +172,40 @@ export async function rescheduleReminderEmails(reminderId) {
 export async function sweepReminderEmails() {
   if (!resend) return 0
   return scheduleFor(undefined)
+}
+
+/**
+ * "You're Pro now", sent right away, once per subscription: the row is marked first, so
+ * the return-from-Dodo confirm and the webhook (or a renewal) can't send it twice.
+ */
+export async function sendProEmail(userId, subscriptionId) {
+  if (!resend) return
+  try {
+    const [marked] = await db
+      .update(subscriptions)
+      .set({ proEmailFor: subscriptionId })
+      .where(
+        and(
+          eq(subscriptions.userId, userId),
+          or(isNull(subscriptions.proEmailFor), ne(subscriptions.proEmailFor, subscriptionId))
+        )
+      )
+      .returning({ renewsOn: subscriptions.currentPeriodEnd })
+    if (!marked) return // already sent for this subscription
+
+    const [user] = await db.select().from(users).where(eq(users.id, userId))
+    const { subject, html, text } = proTemplate({
+      name: user.name,
+      renewsOn: marked.renewsOn?.toISOString() ?? null,
+      remindersPerMonth: PRO_PER_MONTH,
+      appUrl: APP_URL,
+    })
+    const { error } = await resend.emails.send(
+      { from: EMAIL_FROM, to: user.email, subject, html, text },
+      { idempotencyKey: `pro-email-${subscriptionId}` }
+    )
+    if (error) throw new Error(`Resend: ${error.message}`)
+  } catch (error) {
+    console.error("[email] couldn't send the Pro email", userId, error.message)
+  }
 }
