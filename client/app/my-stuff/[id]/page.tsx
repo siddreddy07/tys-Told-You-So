@@ -303,7 +303,12 @@ function ProductDetails({ product }: { product: Product }) {
               if (file) attachBill(file)
             }}
           />
-          {docs === undefined ? null : docs.length > 0 ? (
+          {docs === undefined ? (
+            // Same as the repairs below while they load.
+            <p className="flex items-center gap-2 rounded-3xl border border-line bg-white/60 px-4 py-3 text-sm text-ink-soft">
+              <Loader2 className="size-4 animate-spin" /> Loading the bill…
+            </p>
+          ) : docs.length > 0 ? (
             <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white shadow-[var(--shadow-card)]">
               {docs.map((d) => (
                 <li
