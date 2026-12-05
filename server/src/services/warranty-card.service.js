@@ -2,6 +2,7 @@ import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { bills, reminders, warrantyCards } from "../db/schema.js"
+import { cancelEmails, pendingEmails, scheduleReminderEmails } from "./email.service.js"
 import { currencyFor } from "./profile.service.js"
 import { deleteFile } from "./upload.service.js"
 
@@ -92,19 +93,25 @@ export async function countCards(userId) {
 
 /** Keeps one "warranty ends" reminder per thing, in step with its end date (none once it has passed). */
 async function syncWarrantyReminder(card) {
-  await db
-    .delete(reminders)
-    .where(and(eq(reminders.warrantyCardId, card.id), eq(reminders.kind, "warranty")))
+  const oldReminder = and(eq(reminders.warrantyCardId, card.id), eq(reminders.kind, "warranty"))
+  // The old reminder's emails still to come are cancelled, and the new one's scheduled.
+  const pending = await pendingEmails(oldReminder)
+  await db.delete(reminders).where(oldReminder)
+  await cancelEmails(pending)
   // UTC, like the database's current_date used by the filters above.
   const today = new Date().toISOString().slice(0, 10)
   if (!card.warrantyEnds || card.warrantyEnds < today) return
-  await db.insert(reminders).values({
-    userId: card.userId,
-    warrantyCardId: card.id,
-    title: `${card.name} warranty ends`,
-    kind: "warranty",
-    due: card.warrantyEnds,
-  })
+  const [created] = await db
+    .insert(reminders)
+    .values({
+      userId: card.userId,
+      warrantyCardId: card.id,
+      title: `${card.name} warranty ends`,
+      kind: "warranty",
+      due: card.warrantyEnds,
+    })
+    .returning({ id: reminders.id })
+  await scheduleReminderEmails(created.id)
 }
 
 export async function getCard(userId, id) {
@@ -134,12 +141,13 @@ export async function updateCard(userId, id, changes) {
   return updated
 }
 
-/** Deletes the card. Its bills stay, unlinked (warrantyCardId becomes null). */
 /**
  * Deletes the thing and everything about it: its bill (row and file on ImageKit),
  * and, through the database, its repairs and reminders.
  */
 export async function deleteCard(userId, id) {
+  // Its reminders (and their email rows) go with it, so read which emails are still to be sent first.
+  const pending = await pendingEmails(and(eq(reminders.warrantyCardId, id), eq(reminders.userId, userId)))
   const cardBills = and(eq(bills.warrantyCardId, id), eq(bills.userId, userId))
   // One transaction: the bill rows and the card go together, or neither does.
   const [removedBills, [deleted]] = await db.batch([
@@ -148,5 +156,5 @@ export async function deleteCard(userId, id) {
   ])
   if (!deleted) throw notFound()
   // Files last, once the rows are gone. A failed file delete is logged, not thrown.
-  await Promise.all(removedBills.map((bill) => deleteFile(bill.fileId)))
+  await Promise.all([...removedBills.map((bill) => deleteFile(bill.fileId)), cancelEmails(pending)])
 }

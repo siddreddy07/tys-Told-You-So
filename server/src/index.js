@@ -3,6 +3,7 @@ import express from "express"
 
 import { withAuthContext } from "./config/auth.js"
 import { sql } from "./config/db.js"
+import { startEmailSweep } from "./jobs/email-sweep.js"
 import { authRoutes } from "./routes/auth.routes.js"
 import { billRoutes } from "./routes/bill.routes.js"
 import { reminderRoutes } from "./routes/reminder.routes.js"
@@ -45,4 +46,7 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: "Something went wrong. Try again." })
 })
 
-app.listen(port, () => console.log(`Server running on http://localhost:${port}`))
+app.listen(port, () => {
+  console.log(`Server running on http://localhost:${port}`)
+  startEmailSweep()
+})

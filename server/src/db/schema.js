@@ -1,10 +1,12 @@
-import { boolean, date, index, integer, numeric, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, date, index, integer, numeric, pgSchema, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core"
 
 // Neon Auth owns this table. Declared only so our tables can reference user ids;
 // drizzle-kit never touches it (drizzle.config.js filters to "public").
 const neonAuth = pgSchema("neon_auth")
 export const users = neonAuth.table("user", {
   id: uuid().primaryKey(),
+  name: text(),
+  email: text().notNull(), // where reminder emails go
 })
 
 const timestamps = {
@@ -108,6 +110,22 @@ export const reminders = pgTable(
     ...timestamps,
   },
   (t) => [index().on(t.userId, t.due)]
+)
+
+// One email for a reminder, scheduled on Resend for 9 AM IST on sendOn (see email.service.js).
+// Unique per reminder and day, so the same email is never scheduled twice. Deleted with the reminder.
+export const reminderEmails = pgTable(
+  "reminder_emails",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    reminderId: uuid()
+      .notNull()
+      .references(() => reminders.id, { onDelete: "cascade" }),
+    sendOn: date().notNull(),
+    resendId: text(), // Resend's id, to cancel it; null only for a moment while it's being scheduled
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.reminderId, t.sendOn)]
 )
 
 // A repair or service that already happened to a thing (a thing can have any number). Deleted with the thing.

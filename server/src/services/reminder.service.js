@@ -2,6 +2,12 @@ import { and, asc, count, eq, gte, ne, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { reminders } from "../db/schema.js"
+import {
+  cancelEmails,
+  pendingEmails,
+  rescheduleReminderEmails,
+  scheduleReminderEmails,
+} from "./email.service.js"
 import { getOrCreateProfile } from "./profile.service.js"
 import { getCard } from "./warranty-card.service.js"
 
@@ -107,8 +113,13 @@ export async function createReminder(userId, reminder) {
       returning id`),
   ])
   if (rows.length === 0) throw expected(409, isPro ? LIMIT_REACHED.pro : LIMIT_REACHED.free)
+  await scheduleReminderEmails(rows[0].id)
   return getReminder(userId, rows[0].id)
 }
+
+/** Its emails follow what the reminder says and when, and whether it's still open. */
+const changesEmails = (changes) =>
+  ["title", "due", "done", "paused"].some((field) => field in changes)
 
 export async function updateReminder(userId, id, changes) {
   if (changes.due) checkDue(changes.due)
@@ -128,6 +139,7 @@ export async function updateReminder(userId, id, changes) {
           .returning(),
       ])
       if (reopened.length === 0) throw expected(409, LIMIT_REACHED.free)
+      await rescheduleReminderEmails(id)
       return reopened[0]
     }
   }
@@ -138,13 +150,17 @@ export async function updateReminder(userId, id, changes) {
     .where(ownReminder(userId, id))
     .returning()
   if (!updated) throw notFound()
+  if (changesEmails(changes)) await rescheduleReminderEmails(id)
   return updated
 }
 
 export async function deleteReminder(userId, id) {
+  // Its email rows go with it, so read which are still to be sent first.
+  const pending = await pendingEmails(ownReminder(userId, id))
   const [deleted] = await db
     .delete(reminders)
     .where(ownReminder(userId, id))
     .returning({ id: reminders.id })
   if (!deleted) throw notFound()
+  await cancelEmails(pending)
 }
