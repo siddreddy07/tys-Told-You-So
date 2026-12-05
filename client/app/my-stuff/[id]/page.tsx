@@ -2,7 +2,7 @@
 
 import { Skeleton } from "boneyard-js/react"
 import Link from "next/link"
-import { Loader2 } from "lucide-react"
+import { Loader2, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -13,9 +13,13 @@ import { EmptyState } from "@/components/empty-state"
 import { ServiceHistory } from "@/components/service-history"
 import { StatusBadge } from "@/components/status-badge"
 import { formatMoney } from "@/lib/currencies"
-import { daysUntil, formatDate, todayISO, warrantyStatus } from "@/lib/dates"
+import { daysUntil, formatDate, warrantyStatus } from "@/lib/dates"
 import { useDataLoading } from "@/lib/use-data-loading"
-import { useDocumentsStore } from "@/store/use-documents-store"
+import {
+  fetchBillsFor,
+  useDocumentsStore,
+  type Doc,
+} from "@/store/use-documents-store"
 import { useRemindersStore } from "@/store/use-reminders-store"
 import { useAuthStore } from "@/store/use-auth-store"
 import { useStuffStore, type Product } from "@/store/use-stuff-store"
@@ -79,8 +83,15 @@ export default function ProductPage() {
 function ProductDetails({ product }: { product: Product }) {
   const router = useRouter()
   const removeProduct = useStuffStore((s) => s.removeProduct)
-  const allDocs = useDocumentsStore((s) => s.documents)
-  const addDocument = useDocumentsStore((s) => s.addDocument)
+  // This thing's bill, from the server (undefined while it loads).
+  const [docs, setDocs] = useState<Doc[]>()
+  const uploadBill = useDocumentsStore((s) => s.uploadBill)
+  const removeBill = useDocumentsStore((s) => s.removeBill)
+  // Deleting the bill takes two taps: the bin, then "Delete?".
+  const [confirmBill, setConfirmBill] = useState(false)
+  const [deletingBill, setDeletingBill] = useState(false)
+  // Attaching a bill: null when idle, else the upload's progress (0–100) once it starts.
+  const [attaching, setAttaching] = useState<{ progress?: number } | null>(null)
   const removeReminders = useRemindersStore((s) => s.removeForProduct)
 
   const fileInput = useRef<HTMLInputElement>(null)
@@ -88,7 +99,19 @@ function ProductDetails({ product }: { product: Product }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const docs = allDocs.filter((d) => d.productId === product.id)
+  useEffect(() => {
+    let current = true
+    fetchBillsFor(product.id, product.name)
+      .then((found) => current && setDocs(found))
+      .catch(() => {
+        if (!current) return
+        setDocs([])
+        toast.error("Couldn’t load the bill. Try refreshing.")
+      })
+    return () => {
+      current = false
+    }
+  }, [product.id, product.name])
   const details = [
     { label: "Brand", value: product.brand },
     {
@@ -104,6 +127,44 @@ function ProductDetails({ product }: { product: Product }) {
           : undefined,
     },
   ]
+
+  /** Uploads the bill and saves it on the server, linked to this thing's warranty card. */
+  async function attachBill(file: File) {
+    if (!product) return
+    setAttaching({})
+    try {
+      const doc = await uploadBill(
+        file,
+        { id: product.id, name: product.name },
+        (progress) => setAttaching({ progress })
+      )
+      setDocs([doc])
+      toast.success("Bill attached")
+    } catch (error) {
+      toast.error(`Couldn’t attach the bill. ${(error as Error).message}`)
+    } finally {
+      setAttaching(null)
+    }
+  }
+
+  /** Deletes the bill on the server (row and ImageKit file); Attach comes back after. */
+  async function deleteBill(doc: Doc) {
+    if (!confirmBill) {
+      setConfirmBill(true)
+      return
+    }
+    setDeletingBill(true)
+    try {
+      await removeBill(doc.id)
+      setDocs([])
+      toast.success(`${product.name} bill deleted`)
+    } catch (error) {
+      toast.error(`Couldn’t delete the bill. ${(error as Error).message}`)
+    } finally {
+      setDeletingBill(false)
+      setConfirmBill(false)
+    }
+  }
 
   /** The server deletes the thing with its bill (and file), repairs and reminders. */
   async function deleteProduct() {
@@ -204,14 +265,30 @@ function ProductDetails({ product }: { product: Product }) {
             <h2 className="font-display text-lg font-extrabold md:text-xl">
               Documents
             </h2>
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              className="flex h-9 items-center gap-1.5 rounded-full border-2 border-line bg-white pr-4 pl-1.5 text-sm font-bold hover:bg-paper-dark"
-            >
-              <CoffeeSticker size={24} />
-              Attach
-            </button>
+            {/* One bill per thing, so Attach goes once it has one. */}
+            {docs?.length === 0 && (
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={Boolean(attaching)}
+                className="flex h-9 items-center gap-1.5 rounded-full border-2 border-line bg-white pr-4 pl-1.5 text-sm font-bold hover:bg-paper-dark disabled:pl-3 disabled:hover:bg-white"
+              >
+                {attaching ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    {attaching.progress !== undefined &&
+                    attaching.progress < 100
+                      ? `Uploading… ${attaching.progress}%`
+                      : "Saving…"}
+                  </>
+                ) : (
+                  <>
+                    <CoffeeSticker size={24} />
+                    Attach
+                  </>
+                )}
+              </button>
+            )}
           </div>
           <input
             ref={fileInput}
@@ -222,48 +299,68 @@ function ProductDetails({ product }: { product: Product }) {
             aria-hidden="true"
             onChange={(e) => {
               const file = e.target.files?.[0]
-              if (!file) return
-              addDocument({
-                id: crypto.randomUUID(),
-                name: file.name,
-                type: "Invoice",
-                productId: product.id,
-                addedOn: todayISO(),
-                url: URL.createObjectURL(file),
-              })
               e.target.value = ""
+              if (file) attachBill(file)
             }}
           />
-          {docs.length > 0 ? (
+          {docs === undefined ? null : docs.length > 0 ? (
             <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white shadow-[var(--shadow-card)]">
               {docs.map((d) => (
                 <li
                   key={d.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3 md:px-5"
+                  className={
+                    "flex items-center justify-between gap-3 px-4 py-3 transition-opacity md:px-5" +
+                    (deletingBill ? " opacity-50" : "")
+                  }
                 >
                   <div className="min-w-0">
                     <p className="truncate font-extrabold">{d.name}</p>
                     <p className="text-sm text-ink-soft">
-                      {d.type}, added {formatDate(d.addedOn)}
+                      Bill, added {formatDate(d.addedOn)}
                     </p>
                   </div>
-                  {d.url && (
-                    <a
-                      href={d.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="h-10 shrink-0 rounded-full bg-ink px-4 text-sm leading-10 font-bold text-white"
+                  <div className="flex shrink-0 items-center gap-1">
+                    {d.url && (
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="h-10 rounded-full bg-ink px-4 text-sm leading-10 font-bold text-white"
+                      >
+                        Open
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteBill(d)}
+                      onBlur={() => !deletingBill && setConfirmBill(false)}
+                      disabled={deletingBill}
+                      aria-label={
+                        confirmBill
+                          ? `Yes, delete ${d.name}`
+                          : `Delete ${d.name}`
+                      }
+                      className={
+                        "flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors " +
+                        (confirmBill
+                          ? "bg-[#b42330] px-3 text-white"
+                          : "w-10 text-ink-soft hover:bg-pink-soft hover:text-[#b42330]")
+                      }
                     >
-                      Open
-                    </a>
-                  )}
+                      {deletingBill ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-4" />
+                      )}
+                      {confirmBill && (deletingBill ? "Deleting…" : "Delete?")}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="rounded-3xl border border-dashed border-line bg-white/60 px-4 py-3 text-sm text-ink-soft">
-              No bill or warranty card yet. Attach one so it’s here when you
-              need it.
+              No bill yet. Attach one so it’s here when you need it.
             </p>
           )}
         </section>

@@ -158,12 +158,13 @@ export function AddDrawer() {
       const { bill: savedBill } = await api<{
         bill: { id: string; url: string }
       }>("/bills", { ...uploaded, warrantyCardId: productId })
-      // Shown in Documents until that page reads bills from the server.
+      // Shown in Documents right away, without reloading the bills.
       addDocument({
         id: savedBill.id,
         name: bill.name,
         type: "Invoice",
         productId,
+        productName: name.trim(),
         addedOn: todayISO(),
         url: savedBill.url,
       })

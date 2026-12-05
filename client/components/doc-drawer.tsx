@@ -1,16 +1,18 @@
 "use client"
 
+import { Loader2 } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
 import { CoffeeSticker } from "stick-it-up"
 
 import { ProductPicker, type PickedProduct } from "@/components/product-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
-import { todayISO } from "@/lib/dates"
 import { useDocumentsStore, type Doc } from "@/store/use-documents-store"
 import { useStuffStore } from "@/store/use-stuff-store"
 
 /**
- * One drawer for a document: a new file (save it) or an existing one (open, relink, retype).
+ * One drawer for a bill: a new file (upload and save it on the server, linked to its warranty
+ * card) or an existing one (open it, or link it to another thing).
  * Pass `file` for a new upload, or `doc` to edit. Neither means closed.
  */
 export function DocDrawer({
@@ -23,8 +25,10 @@ export function DocDrawer({
   onClose: () => void
 }) {
   const products = useStuffStore((s) => s.products)
-  const addDocument = useDocumentsStore((s) => s.addDocument)
-  const updateDocument = useDocumentsStore((s) => s.updateDocument)
+  const uploadBill = useDocumentsStore((s) => s.uploadBill)
+  const linkBill = useDocumentsStore((s) => s.linkBill)
+  // null when idle; while saving, the upload's progress (0–100) once it starts.
+  const [saving, setSaving] = useState<{ progress?: number } | null>(null)
 
   const open = Boolean(file || doc)
   const [product, setProduct] = useState<PickedProduct | null>(null)
@@ -33,23 +37,28 @@ export function DocDrawer({
   const [openedFor, setOpenedFor] = useState<File | Doc>()
   if ((file ?? doc) !== openedFor) {
     setOpenedFor(file ?? doc)
-    const linked = products.find((p) => p.id === doc?.productId)
-    setProduct(linked ? { id: linked.id, name: linked.name } : null)
+    const name =
+      doc?.productName ?? products.find((p) => p.id === doc?.productId)?.name
+    setProduct(doc?.productId && name ? { id: doc.productId, name } : null)
   }
 
-  function save() {
-    if (file) {
-      addDocument({
-        id: crypto.randomUUID(),
-        name: file.name,
-        type: "Invoice", // only bills for now
-        productId: product?.id,
-        addedOn: todayISO(),
-        url: URL.createObjectURL(file),
-      })
-    } else if (doc) {
-      updateDocument(doc.id, { productId: product?.id })
+  async function save() {
+    setSaving({})
+    try {
+      if (file) {
+        // The file goes to ImageKit, then the bill is saved with the card's id, so they're linked.
+        await uploadBill(file, product, (progress) => setSaving({ progress }))
+        toast.success(product ? `Bill saved for ${product.name}` : "Bill saved")
+      } else if (doc) {
+        await linkBill(doc.id, product)
+        toast.success("Bill updated")
+      }
+    } catch (error) {
+      toast.error(`Couldn’t save the bill. ${(error as Error).message}`)
+      setSaving(null)
+      return
     }
+    setSaving(null)
     onClose()
   }
 
@@ -58,7 +67,8 @@ export function DocDrawer({
   return (
     <Drawer
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      // It can't be closed while the bill is uploading.
+      onOpenChange={(next) => !next && !saving && onClose()}
       showSwipeHandle
     >
       <DrawerContent className="bg-background md:inset-x-[max(1rem,calc(50%-18rem))]!">
@@ -101,20 +111,41 @@ export function DocDrawer({
             >
               For which thing?
             </label>
-            <ProductPicker
-              id="doc-product"
-              forBill
-              value={product}
-              onChange={setProduct}
-            />
+            {/* Locked while the bill uploads. */}
+            <fieldset disabled={Boolean(saving)}>
+              <ProductPicker
+                id="doc-product"
+                forBill
+                value={product}
+                onChange={setProduct}
+              />
+            </fieldset>
           </div>
 
           <button
             type="button"
             onClick={save}
-            className="h-12 w-full rounded-full bg-ink font-bold text-white active:scale-[0.98]"
+            disabled={Boolean(saving)}
+            className="relative h-12 w-full overflow-hidden rounded-full bg-ink font-bold text-white active:scale-[0.98] disabled:opacity-90 disabled:active:scale-100"
           >
-            {file ? "Save file" : "Save changes"}
+            {/* The upload fills the button from left to right. */}
+            {saving?.progress !== undefined && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 bg-white/20 transition-[width]"
+                style={{ width: `${saving.progress}%` }}
+              />
+            )}
+            <span className="relative inline-flex items-center gap-2">
+              {saving && <Loader2 className="size-4 animate-spin" />}
+              {!saving
+                ? file
+                  ? "Save bill"
+                  : "Save changes"
+                : saving.progress !== undefined && saving.progress < 100
+                  ? `Uploading… ${saving.progress}%`
+                  : "Saving…"}
+            </span>
           </button>
         </div>
       </DrawerContent>
