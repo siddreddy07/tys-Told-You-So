@@ -2,11 +2,12 @@
 
 import Link from "next/link"
 import { motion, MotionConfig } from "motion/react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { CherrySticker, CoffeeSticker, SparklesSticker } from "stick-it-up"
 
 import { Avatar } from "@/components/avatar"
+import { BrandName } from "@/components/brand-name"
 import { TysMark } from "@/components/tys-mark"
 import { cn } from "@/lib/utils"
 import { useAddDrawer } from "@/store/use-add-drawer"
@@ -26,6 +27,7 @@ const links = [
 export function Navbar() {
   const pathname = usePathname()
   const setAddOpen = useAddDrawer((s) => s.setOpen)
+  const [brandHovered, setBrandHovered] = useState(false)
 
   // Load the saved name and settings from localStorage once, after the first render.
   useEffect(() => {
@@ -40,11 +42,23 @@ export function Navbar() {
       >
         <Link
           href="/"
+          aria-label="Told You So, home"
+          onPointerEnter={() => setBrandHovered(true)}
+          onPointerLeave={() => setBrandHovered(false)}
           className="flex items-center gap-2 rounded-full py-0.5 pr-3 pl-1"
         >
           <TysMark size={36} priority className="sticker-wiggle" />
           <span className="font-display text-lg leading-none font-extrabold tracking-tight lg:text-[1.35rem]">
-            Told You So
+            {/* Phones: always the short name, so Add and the avatar keep their room. */}
+            <span aria-hidden="true" className="sm:hidden">
+              TYS
+            </span>
+            {/* Bigger screens: "Told You So" folds into "TYS" on scroll, and back. */}
+            <span className="hidden sm:inline-flex">
+              <MotionConfig reducedMotion="user">
+                <BrandName hovered={brandHovered} />
+              </MotionConfig>
+            </span>
           </span>
         </Link>
 
