@@ -3,7 +3,10 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { CurrencySelect } from "@/components/currency-select"
 import { DatePicker } from "@/components/date-picker"
+import { currencyOrGuess } from "@/lib/currencies"
+import { useAuthStore } from "@/store/use-auth-store"
 import { daysUntil } from "@/lib/dates"
 import { useRemindersStore } from "@/store/use-reminders-store"
 import { useStuffStore, type Product } from "@/store/use-stuff-store"
@@ -26,6 +29,10 @@ export function EditProduct({
   const [brand, setBrand] = useState(product.brand ?? "")
   const [seller, setSeller] = useState(product.seller ?? "")
   const [price, setPrice] = useState(product.price?.toString() ?? "")
+  const userCurrency = useAuthStore((s) => s.user?.currency)
+  const [currency, setCurrency] = useState(
+    product.currency ?? currencyOrGuess(userCurrency)
+  )
   const [bought, setBought] = useState(product.purchaseDate ?? "")
   const [warrantyEnds, setWarrantyEnds] = useState(product.warrantyEnds ?? "")
   const [nameMissing, setNameMissing] = useState(false)
@@ -42,6 +49,7 @@ export function EditProduct({
         brand: brand.trim() || undefined,
         seller: seller.trim() || undefined,
         price: price ? Number(price) : undefined,
+        currency,
         purchaseDate: bought || undefined,
         warrantyEnds: warrantyEnds || undefined,
       })
@@ -125,14 +133,17 @@ export function EditProduct({
           <label htmlFor="edit-price" className="mb-2 block font-extrabold">
             Price
           </label>
-          <input
-            id="edit-price"
-            inputMode="numeric"
-            value={price}
-            onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))}
-            placeholder="₹ 0"
-            className={inputClass}
-          />
+          <div className="flex gap-2">
+            <input
+              id="edit-price"
+              inputMode="numeric"
+              value={price}
+              onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))}
+              placeholder="0"
+              className={inputClass}
+            />
+            <CurrencySelect value={currency} onChange={setCurrency} />
+          </div>
         </div>
         <div>
           <p className="mb-2 font-extrabold">Bought on</p>

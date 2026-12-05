@@ -2,8 +2,15 @@
 
 import { useState } from "react"
 
+import { CurrencySelect } from "@/components/currency-select"
 import { DatePicker } from "@/components/date-picker"
+import {
+  currencyOrGuess,
+  DEFAULT_CURRENCY,
+  formatMoney,
+} from "@/lib/currencies"
 import { formatDate, todayISO } from "@/lib/dates"
+import { useAuthStore } from "@/store/use-auth-store"
 import { useServiceStore } from "@/store/use-service-store"
 
 const outlineButton =
@@ -21,6 +28,8 @@ export function ServiceHistory({ productId }: { productId: string }) {
   const [what, setWhat] = useState("")
   const [date, setDate] = useState(todayISO())
   const [cost, setCost] = useState("")
+  const userCurrency = currencyOrGuess(useAuthStore((s) => s.user?.currency))
+  const [currency, setCurrency] = useState<string>()
   const [whatMissing, setWhatMissing] = useState(false)
 
   function close() {
@@ -28,6 +37,7 @@ export function ServiceHistory({ productId }: { productId: string }) {
     setWhat("")
     setDate(todayISO())
     setCost("")
+    setCurrency(undefined)
     setWhatMissing(false)
   }
 
@@ -43,11 +53,19 @@ export function ServiceHistory({ productId }: { productId: string }) {
       date,
       what: what.trim(),
       cost: cost ? Number(cost) : undefined,
+      currency: currency ?? userCurrency,
     })
     close()
   }
 
-  const total = records.reduce((sum, r) => sum + (r.cost ?? 0), 0)
+  // Spent so far, one total per currency ("₹2,500 + $40").
+  const totals = new Map<string, number>()
+  for (const r of records) {
+    if (!r.cost) continue
+    const code = r.currency ?? DEFAULT_CURRENCY
+    totals.set(code, (totals.get(code) ?? 0) + r.cost)
+  }
+  const spent = [...totals].map(([code, sum]) => formatMoney(sum, code))
 
   return (
     <section className="mt-6">
@@ -108,14 +126,22 @@ export function ServiceHistory({ productId }: { productId: string }) {
               <label htmlFor="svc-cost" className="mb-2 block font-extrabold">
                 Cost (optional)
               </label>
-              <input
-                id="svc-cost"
-                inputMode="numeric"
-                value={cost}
-                onChange={(e) => setCost(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="₹ 0"
-                className="h-12 w-full rounded-2xl border-2 border-line px-4 outline-none focus:border-ink"
-              />
+              <div className="flex gap-2">
+                <input
+                  id="svc-cost"
+                  inputMode="numeric"
+                  value={cost}
+                  onChange={(e) =>
+                    setCost(e.target.value.replace(/[^0-9]/g, ""))
+                  }
+                  placeholder="0"
+                  className="h-12 w-full min-w-0 rounded-2xl border-2 border-line px-4 outline-none focus:border-ink"
+                />
+                <CurrencySelect
+                  value={currency ?? userCurrency}
+                  onChange={setCurrency}
+                />
+              </div>
             </div>
           </div>
           <div className="flex gap-2">
@@ -150,18 +176,16 @@ export function ServiceHistory({ productId }: { productId: string }) {
                 </div>
                 {r.cost !== undefined && (
                   <p className="shrink-0 font-bold">
-                    ₹{r.cost.toLocaleString("en-IN")}
+                    {formatMoney(r.cost, r.currency)}
                   </p>
                 )}
               </li>
             ))}
           </ul>
-          {total > 0 && (
+          {spent.length > 0 && (
             <p className="mt-2 text-sm text-ink-soft">
               Spent on it so far:{" "}
-              <span className="font-bold text-ink">
-                ₹{total.toLocaleString("en-IN")}
-              </span>
+              <span className="font-bold text-ink">{spent.join(" + ")}</span>
             </p>
           )}
         </>

@@ -11,6 +11,7 @@ export type Product = {
   category?: Category
   purchaseDate?: string // YYYY-MM-DD
   price?: number
+  currency?: string // of the price, e.g. INR
   seller?: string
   warrantyEnds?: string // YYYY-MM-DD
   imageUrl?: string // set by the server only, when it has a picture

@@ -10,6 +10,7 @@ import { EditProduct } from "@/components/edit-product"
 import { EmptyState } from "@/components/empty-state"
 import { ServiceHistory } from "@/components/service-history"
 import { StatusBadge } from "@/components/status-badge"
+import { formatMoney } from "@/lib/currencies"
 import { daysUntil, formatDate, todayISO, warrantyStatus } from "@/lib/dates"
 import { useDocumentsStore } from "@/store/use-documents-store"
 import { useRemindersStore } from "@/store/use-reminders-store"
@@ -74,7 +75,7 @@ export default function ProductPage() {
       label: "Price",
       value:
         product.price !== undefined
-          ? `₹${product.price.toLocaleString("en-IN")}`
+          ? formatMoney(product.price, product.currency)
           : undefined,
     },
   ]

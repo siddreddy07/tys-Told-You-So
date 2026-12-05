@@ -8,9 +8,11 @@ import { CoffeeSticker } from "stick-it-up"
 import { TysMark } from "@/components/tys-mark"
 
 import { CatSays } from "@/components/cat-says"
+import { CurrencySelect } from "@/components/currency-select"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { DatePicker } from "@/components/date-picker"
 import { api } from "@/lib/api"
+import { currencyOrGuess } from "@/lib/currencies"
 import { addMonths, daysUntil, formatDate, todayISO } from "@/lib/dates"
 import { readBill } from "@/lib/read-bill"
 import { checkBillFile, uploadFile } from "@/lib/upload-file"
@@ -94,6 +96,10 @@ export function AddDrawer() {
   const [months, setMonths] = useState<number | null>(null)
   const [bought, setBought] = useState(todayISO())
   const [category, setCategory] = useState<Category | undefined>()
+  const [price, setPrice] = useState("")
+  // Starts on the user's saved currency (else their location's); can be changed for this one thing.
+  const userCurrency = currencyOrGuess(useAuthStore((s) => s.user?.currency))
+  const [currency, setCurrency] = useState<string>()
   const [showMore, setShowMore] = useState(false)
   const [nameMissing, setNameMissing] = useState(false)
   // null when idle; while saving, the bill's upload progress (0–100) once it starts.
@@ -113,6 +119,8 @@ export function AddDrawer() {
     setMonths(null)
     setBought(todayISO())
     setCategory(undefined)
+    setPrice("")
+    setCurrency(undefined)
     setShowMore(false)
     setNameMissing(false)
     setSaving(null)
@@ -184,6 +192,8 @@ export function AddDrawer() {
       const created = await addProduct({
         name: trimmed,
         category,
+        price: price ? Number(price) : undefined,
+        currency: currency ?? userCurrency,
         purchaseDate: bought || undefined,
         warrantyEnds,
       })
@@ -438,6 +448,31 @@ export function AddDrawer() {
                         </Chip>
                       ))}
                     </ChipRow>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="add-price"
+                      className="mb-2 block font-extrabold"
+                    >
+                      Price
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="add-price"
+                        inputMode="numeric"
+                        value={price}
+                        onChange={(e) =>
+                          setPrice(e.target.value.replace(/[^0-9]/g, ""))
+                        }
+                        placeholder="What did you pay?"
+                        className="h-12 w-full min-w-0 rounded-2xl border-2 border-line bg-white px-4 font-bold outline-none placeholder:font-normal focus:border-ink"
+                      />
+                      <CurrencySelect
+                        value={currency ?? userCurrency}
+                        onChange={setCurrency}
+                      />
+                    </div>
                   </div>
 
                   {!file && (

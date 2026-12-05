@@ -8,6 +8,7 @@ export type ServiceRecord = {
   date: string // YYYY-MM-DD
   what: string // e.g. "Gas refill and cleaning"
   cost?: number
+  currency?: string // of the cost, e.g. INR
 }
 
 type ServiceState = {
