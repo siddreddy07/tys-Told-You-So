@@ -80,10 +80,10 @@ function ChipRow({ children }: { children: React.ReactNode }) {
 const primaryButton =
   "flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-ink px-6 text-base font-bold text-white transition-transform hover:-translate-y-0.5 active:scale-95"
 
-/** "Add a thing" opens over whatever page you're on, from any + Add button. */
-/** Pro unlocks "Upload the bill" (AI fills the form in). Off until plans exist on the server. */
-const IS_PRO = false
-
+/**
+ * "Add a thing" opens over whatever page you're on, from any + Add button.
+ * Pro (from the server's /auth/me) unlocks "Upload the bill": AI fills the form in.
+ */
 export function AddDrawer() {
   const { open, setOpen } = useAddDrawer()
   const addProduct = useStuffStore((s) => s.addProduct)
@@ -100,6 +100,7 @@ export function AddDrawer() {
   const [price, setPrice] = useState("")
   // Starts on the user's saved currency (else their location's); can be changed for this one thing.
   const userCurrency = currencyOrGuess(useAuthStore((s) => s.user?.currency))
+  const isPro = useAuthStore((s) => s.user?.isPro ?? false)
   const [currency, setCurrency] = useState<string>()
   const [showMore, setShowMore] = useState(false)
   const [nameMissing, setNameMissing] = useState(false)
@@ -255,11 +256,11 @@ export function AddDrawer() {
               <button
                 type="button"
                 onClick={() =>
-                  IS_PRO ? fileInput.current?.click() : setShowPro(true)
+                  isPro ? fileInput.current?.click() : setShowPro(true)
                 }
                 className="relative mt-4 flex w-full items-center gap-4 rounded-3xl border-2 border-ink bg-butter-soft p-5 text-left shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
               >
-                {!IS_PRO && (
+                {!isPro && (
                   <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white">
                     <Lock className="size-3" strokeWidth={3} />
                     Pro
