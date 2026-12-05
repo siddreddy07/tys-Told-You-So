@@ -11,6 +11,8 @@ export type User = {
   avatarColor: string
   /** The user's own currency; null until they pick one in Settings. */
   currency: string | null
+  /** Pro plan: 5 new reminders a month instead of one at a time. Set by the server. */
+  isPro: boolean
 }
 
 type AuthState = {

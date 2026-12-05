@@ -88,7 +88,6 @@ export function AddDrawer() {
   const { open, setOpen } = useAddDrawer()
   const addProduct = useStuffStore((s) => s.addProduct)
   const addDocument = useDocumentsStore((s) => s.addDocument)
-  const addReminder = useRemindersStore((s) => s.addReminder)
 
   const fileInput = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>("choose")
@@ -213,16 +212,11 @@ export function AddDrawer() {
         "Saved! But the bill didn’t upload. You can add it later from the item."
       )
     }
-    if (warrantyEnds && daysUntil(warrantyEnds) >= 0) {
-      addReminder({
-        id: crypto.randomUUID(),
-        productId: id,
-        title: `${trimmed} warranty ends`,
-        kind: "warranty",
-        due: warrantyEnds,
-        done: false,
-      })
-    }
+    // The server made its "warranty ends" reminder with it; fetch the list again.
+    useRemindersStore
+      .getState()
+      .load()
+      .catch(() => {})
     setSaving(null)
     setSaved({ name: trimmed, warrantyEnds })
     setStep("saved")

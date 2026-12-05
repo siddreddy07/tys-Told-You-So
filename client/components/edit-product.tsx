@@ -8,14 +8,13 @@ import { CurrencySelect } from "@/components/currency-select"
 import { DatePicker } from "@/components/date-picker"
 import { currencyOrGuess } from "@/lib/currencies"
 import { useAuthStore } from "@/store/use-auth-store"
-import { daysUntil } from "@/lib/dates"
 import { useRemindersStore } from "@/store/use-reminders-store"
 import { useStuffStore, type Product } from "@/store/use-stuff-store"
 
 const inputClass =
   "h-12 w-full rounded-2xl border-2 border-line bg-white px-4 outline-none focus:border-ink"
 
-/** Edit a product in place. Changing the warranty end also updates its reminder. */
+/** Edit a product in place. The server moves its warranty reminder if the end date changes. */
 export function EditProduct({
   product,
   onDone,
@@ -24,7 +23,6 @@ export function EditProduct({
   onDone: () => void
 }) {
   const updateProduct = useStuffStore((s) => s.updateProduct)
-  const addReminder = useRemindersStore((s) => s.addReminder)
 
   const [name, setName] = useState(product.name)
   const [brand, setBrand] = useState(product.brand ?? "")
@@ -63,23 +61,12 @@ export function EditProduct({
     }
     toast.success("Changes saved")
 
-    // Keep the "warranty ends" reminder in step with the new date.
+    // The server moved its "warranty ends" reminder with the new date; fetch the list again.
     if (warrantyEnds !== (product.warrantyEnds ?? "")) {
-      useRemindersStore.setState((s) => ({
-        reminders: s.reminders.filter(
-          (r) => !(r.productId === product.id && r.kind === "warranty")
-        ),
-      }))
-      if (warrantyEnds && daysUntil(warrantyEnds) >= 0) {
-        addReminder({
-          id: crypto.randomUUID(),
-          productId: product.id,
-          title: `${name.trim()} warranty ends`,
-          kind: "warranty",
-          due: warrantyEnds,
-          done: false,
-        })
-      }
+      useRemindersStore
+        .getState()
+        .load()
+        .catch(() => {})
     }
     onDone()
   }

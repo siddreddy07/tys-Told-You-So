@@ -16,12 +16,15 @@ export function DatePicker({
   value,
   onChange,
   range = "past",
+  earliest,
   label,
 }: {
   value: string
   onChange: (value: string) => void
   /** past: purchases. future: reminders. any: warranty end dates. */
   range?: "past" | "future" | "any"
+  /** With range "future": the first day that can be picked (YYYY-MM-DD), instead of today. */
+  earliest?: string
   /** Accessible name, e.g. "Bought on". */
   label: string
 }) {
@@ -50,7 +53,13 @@ export function DatePicker({
           captionLayout="dropdown"
           selected={value ? fromISO(value) : undefined}
           defaultMonth={value ? fromISO(value) : now}
-          startMonth={range === "future" ? now : new Date(2000, 0)}
+          startMonth={
+            range === "future"
+              ? earliest
+                ? fromISO(earliest)
+                : now
+              : new Date(2000, 0)
+          }
           endMonth={
             range === "past" ? now : new Date(now.getFullYear() + 10, 11)
           }
@@ -58,7 +67,7 @@ export function DatePicker({
             range === "past"
               ? { after: now }
               : range === "future"
-                ? { before: now }
+                ? { before: earliest ? fromISO(earliest) : now }
                 : undefined
           }
           onSelect={(date) => {
