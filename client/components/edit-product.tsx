@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 
 import { DatePicker } from "@/components/date-picker"
 import { daysUntil } from "@/lib/dates"
@@ -29,20 +30,25 @@ export function EditProduct({
   const [warrantyEnds, setWarrantyEnds] = useState(product.warrantyEnds ?? "")
   const [nameMissing, setNameMissing] = useState(false)
 
-  function save(event: React.FormEvent) {
+  async function save(event: React.FormEvent) {
     event.preventDefault()
     if (!name.trim()) {
       setNameMissing(true)
       return
     }
-    updateProduct(product.id, {
-      name: name.trim(),
-      brand: brand.trim() || undefined,
-      seller: seller.trim() || undefined,
-      price: price ? Number(price) : undefined,
-      purchaseDate: bought || undefined,
-      warrantyEnds: warrantyEnds || undefined,
-    })
+    try {
+      await updateProduct(product.id, {
+        name: name.trim(),
+        brand: brand.trim() || undefined,
+        seller: seller.trim() || undefined,
+        price: price ? Number(price) : undefined,
+        purchaseDate: bought || undefined,
+        warrantyEnds: warrantyEnds || undefined,
+      })
+    } catch (error) {
+      toast.error((error as Error).message)
+      return
+    }
 
     // Keep the "warranty ends" reminder in step with the new date.
     if (warrantyEnds !== (product.warrantyEnds ?? "")) {

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { toast } from "sonner"
 import { useParams, useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { CoffeeSticker } from "stick-it-up"
@@ -78,8 +79,14 @@ export default function ProductPage() {
     },
   ]
 
-  function deleteProduct() {
+  async function deleteProduct() {
     if (!product) return
+    try {
+      await removeProduct(product.id)
+    } catch (error) {
+      toast.error((error as Error).message)
+      return
+    }
     // Documents stay in Documents, just no longer linked to this item.
     useDocumentsStore.setState((s) => ({
       documents: s.documents.map((d) =>
@@ -88,7 +95,6 @@ export default function ProductPage() {
     }))
     removeReminders(product.id)
     removeRecords(product.id)
-    removeProduct(product.id)
     router.push("/my-stuff")
   }
 
@@ -109,7 +115,15 @@ export default function ProductPage() {
         ) : (
           <>
             <div className="mt-1 flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              {product.imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={product.imageUrl}
+                  alt=""
+                  className="size-14 shrink-0 rounded-2xl border border-line bg-white object-cover md:size-20"
+                />
+              )}
+              <div className="min-w-0 flex-1">
                 <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight md:text-5xl">
                   {product.name}
                 </h1>

@@ -21,7 +21,17 @@ export function ProductRow({ product }: { product: Product }) {
         className="block px-4 py-3 transition-colors hover:bg-paper-dark/60 md:px-5"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="truncate font-extrabold">{product.name}</p>
+          <p className="flex min-w-0 items-center gap-2 font-extrabold">
+            {product.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={product.imageUrl}
+                alt=""
+                className="size-7 shrink-0 rounded-lg bg-paper-dark object-cover"
+              />
+            )}
+            <span className="truncate">{product.name}</span>
+          </p>
           <StatusBadge status={warrantyStatus(product.warrantyEnds)} />
         </div>
         <p className="mt-0.5 truncate text-sm text-ink-soft">

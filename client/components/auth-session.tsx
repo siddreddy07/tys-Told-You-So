@@ -1,13 +1,30 @@
 "use client"
 
 import { useEffect } from "react"
+import { toast } from "sonner"
 
 import { useAuthStore } from "@/store/use-auth-store"
+import { useStuffStore } from "@/store/use-stuff-store"
 
-/** Runs once when the app opens: asks the server (/auth/me) who's logged in and fills the auth store. */
+/**
+ * Runs once when the app opens: asks the server (/auth/me) who's logged in.
+ * Then loads their things on sign in, and empties the list on sign out.
+ */
 export function AuthSession() {
+  const status = useAuthStore((s) => s.status)
+
   useEffect(() => {
     useAuthStore.getState().load()
   }, [])
+
+  useEffect(() => {
+    if (status === "signed-in")
+      useStuffStore
+        .getState()
+        .load()
+        .catch(() => toast.error("Couldn’t load your things. Try refreshing."))
+    if (status === "signed-out") useStuffStore.getState().clear()
+  }, [status])
+
   return null
 }

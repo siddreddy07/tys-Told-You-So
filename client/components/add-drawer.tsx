@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react"
 import { useRef, useState } from "react"
+import { toast } from "sonner"
 import { CoffeeSticker } from "stick-it-up"
 
 import { TysMark } from "@/components/tys-mark"
@@ -9,10 +10,13 @@ import { TysMark } from "@/components/tys-mark"
 import { CatSays } from "@/components/cat-says"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { DatePicker } from "@/components/date-picker"
+import { api } from "@/lib/api"
 import { addMonths, daysUntil, formatDate, todayISO } from "@/lib/dates"
 import { readBill } from "@/lib/read-bill"
+import { checkBillFile, uploadFile } from "@/lib/upload-file"
 import { cn } from "@/lib/utils"
 import { useAddDrawer } from "@/store/use-add-drawer"
+import { useAuthStore } from "@/store/use-auth-store"
 import { useDocumentsStore } from "@/store/use-documents-store"
 import { useRemindersStore } from "@/store/use-reminders-store"
 import { IS_PRO } from "@/store/sample-data"
@@ -92,6 +96,8 @@ export function AddDrawer() {
   const [category, setCategory] = useState<Category | undefined>()
   const [showMore, setShowMore] = useState(false)
   const [nameMissing, setNameMissing] = useState(false)
+  // null when idle; while saving, the bill's upload progress (0–100) once it starts.
+  const [saving, setSaving] = useState<{ progress?: number } | null>(null)
   const [saved, setSaved] = useState<{
     name: string
     warrantyEnds?: string
@@ -109,11 +115,18 @@ export function AddDrawer() {
     setCategory(undefined)
     setShowMore(false)
     setNameMissing(false)
+    setSaving(null)
     setSaved(null)
   }
 
   async function onBillPicked(picked: File | undefined) {
     if (!picked) return
+    try {
+      checkBillFile(picked)
+    } catch (error) {
+      toast.error((error as Error).message)
+      return
+    }
     setFile(picked)
     // Fill in whatever the bill reading finds; leave the rest empty.
     const found = await readBill(picked)
@@ -123,31 +136,69 @@ export function AddDrawer() {
     setStep("details")
   }
 
-  function save(event: React.FormEvent) {
+  /**
+   * Uploads the bill to ImageKit and saves it, linked to the thing.
+   * Returns false if either step failed; the thing itself is already saved by then.
+   */
+  async function saveBill(bill: File, productId: string) {
+    try {
+      const uploaded = await uploadFile(bill, (progress) =>
+        setSaving({ progress })
+      )
+      const { bill: savedBill } = await api<{
+        bill: { id: string; url: string }
+      }>("/bills", { ...uploaded, warrantyCardId: productId })
+      // Shown in Documents until that page reads bills from the server.
+      addDocument({
+        id: savedBill.id,
+        name: bill.name,
+        type: "Invoice",
+        productId,
+        addedOn: todayISO(),
+        url: savedBill.url,
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function save(event: React.FormEvent) {
     event.preventDefault()
+    if (saving) return
     const trimmed = name.trim()
     if (!trimmed) {
       setNameMissing(true)
       return
     }
+    // Things are saved to your account, so sign in first.
+    if (useAuthStore.getState().status !== "signed-in") {
+      useAuthStore.getState().setDialogOpen(true)
+      return
+    }
 
-    const id = crypto.randomUUID()
-    addProduct({
-      id,
-      name: trimmed,
-      category,
-      purchaseDate: bought || undefined,
-      warrantyEnds,
-    })
-    if (file) {
-      addDocument({
-        id: crypto.randomUUID(),
-        name: file.name,
-        type: "Invoice",
-        productId: id,
-        addedOn: todayISO(),
-        url: URL.createObjectURL(file),
+    // 1. The thing itself. If this fails, nothing else happens.
+    setSaving({})
+    let id: string
+    try {
+      const created = await addProduct({
+        name: trimmed,
+        category,
+        purchaseDate: bought || undefined,
+        warrantyEnds,
       })
+      id = created.id
+    } catch (error) {
+      toast.error((error as Error).message)
+      setSaving(null)
+      return
+    }
+
+    // 2. The bill. If it fails the thing stays saved; the bill can be added later.
+    if (file && !(await saveBill(file, id))) {
+      toast.warning(
+        "Saved! But the bill didn’t upload. You can add it later from the item."
+      )
     }
     if (warrantyEnds && daysUntil(warrantyEnds) >= 0) {
       addReminder({
@@ -159,6 +210,7 @@ export function AddDrawer() {
         done: false,
       })
     }
+    setSaving(null)
     setSaved({ name: trimmed, warrantyEnds })
     setStep("saved")
   }
@@ -409,8 +461,29 @@ export function AddDrawer() {
                 </button>
               )}
 
-              <button type="submit" className={cn(primaryButton, "mt-5")}>
-                Save it
+              <button
+                type="submit"
+                disabled={Boolean(saving)}
+                className={cn(
+                  primaryButton,
+                  "relative mt-5 overflow-hidden disabled:translate-y-0 disabled:opacity-90"
+                )}
+              >
+                {/* The bill's upload fills the button from left to right. */}
+                {saving?.progress !== undefined && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 bg-white/20 transition-[width]"
+                    style={{ width: `${saving.progress}%` }}
+                  />
+                )}
+                <span className="relative">
+                  {!saving
+                    ? "Save it"
+                    : saving.progress === undefined
+                      ? "Saving…"
+                      : `Uploading the bill… ${saving.progress}%`}
+                </span>
               </button>
             </form>
           )}
