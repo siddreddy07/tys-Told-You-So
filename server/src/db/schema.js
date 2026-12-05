@@ -1,4 +1,4 @@
-import { date, index, integer, numeric, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, date, index, integer, numeric, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
 // Neon Auth owns this table. Declared only so our tables can reference user ids;
 // drizzle-kit never touches it (drizzle.config.js filters to "public").
@@ -24,6 +24,8 @@ export const profiles = pgTable("profiles", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   avatarColor: text().notNull(),
+  // The user's own currency (3-letter code). Null until they pick one in Settings.
+  currency: text(),
   ...timestamps,
 })
 
@@ -40,6 +42,7 @@ export const warrantyCards = pgTable(
     category: text({ enum: ["Electronics", "Kitchen", "Home", "Vehicles", "Other"] }),
     seller: text(),
     price: numeric({ precision: 12, scale: 2, mode: "number" }),
+    currency: text().notNull().default("INR"), // of the price; defaults to the user's own currency
     purchaseDate: date(),
     warrantyEnds: date(),
     // A picture of the product. Set only by the server (never sent by the app); may stay empty.
@@ -83,4 +86,43 @@ export const testimonials = pgTable(
     ...timestamps,
   },
   (t) => [index().on(t.createdAt)]
+)
+
+// Something to be reminded about: a warranty ending (made by the server) or the user's own.
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // The thing it's about. Null for a general reminder; deleted with the thing.
+    warrantyCardId: uuid().references(() => warrantyCards.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    kind: text({ enum: ["warranty", "service"] }).notNull(),
+    due: date().notNull(),
+    done: boolean().notNull().default(false),
+    paused: boolean().notNull().default(false), // stays in the list, no nudges
+    ...timestamps,
+  },
+  (t) => [index().on(t.userId, t.due)]
+)
+
+// A repair or service that already happened to a thing (a thing can have any number). Deleted with the thing.
+export const repairs = pgTable(
+  "repairs",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    warrantyCardId: uuid()
+      .notNull()
+      .references(() => warrantyCards.id, { onDelete: "cascade" }),
+    content: text().notNull(), // e.g. "Gas refill and cleaning"
+    cost: numeric({ precision: 12, scale: 2, mode: "number" }),
+    currency: text().notNull().default("INR"), // of the cost; defaults to the user's own currency
+    ...timestamps,
+  },
+  (t) => [index().on(t.warrantyCardId, t.createdAt)]
 )

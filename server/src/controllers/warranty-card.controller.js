@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { currencySchema } from "../lib/currency.js"
+import { pagingSchema } from "../lib/paging.js"
 import * as cardService from "../services/warranty-card.service.js"
 
 const optionalText = z.string().trim().max(120).nullable().optional()
@@ -11,6 +13,7 @@ const cardSchema = z.object({
   category: z.enum(["Electronics", "Kitchen", "Home", "Vehicles", "Other"]).nullable().optional(),
   seller: optionalText,
   price: z.number().nonnegative().nullable().optional(),
+  currency: currencySchema.optional(),
   purchaseDate: optionalDate,
   warrantyEnds: optionalDate,
 })
@@ -20,6 +23,11 @@ const updateSchema = cardSchema
   .refine((body) => Object.keys(body).length > 0, "Nothing to update")
 
 const idSchema = z.uuid()
+
+const listSchema = pagingSchema.extend({
+  status: z.enum(["active", "soon", "expired", "unknown"]).optional(),
+  q: z.string().trim().max(120).optional(),
+})
 
 function handleError(res, where, error) {
   if (error.expected) return res.status(error.status).json({ error: error.message })
@@ -32,11 +40,22 @@ function badId(res) {
   return res.status(404).json({ error: "Warranty card not found" })
 }
 
+/** ?status=active|soon|expired|unknown&q=&limit=10&offset=0 → { cards, total } */
 export async function list(req, res) {
   try {
-    res.json({ cards: await cardService.listCards(req.user.id) })
+    const query = listSchema.safeParse(req.query)
+    if (!query.success) return res.status(400).json({ error: query.error.issues[0].message })
+    res.json(await cardService.listCards(req.user.id, query.data))
   } catch (error) {
     return handleError(res, "list", error)
+  }
+}
+
+export async function counts(req, res) {
+  try {
+    res.json({ counts: await cardService.countCards(req.user.id) })
+  } catch (error) {
+    return handleError(res, "counts", error)
   }
 }
 

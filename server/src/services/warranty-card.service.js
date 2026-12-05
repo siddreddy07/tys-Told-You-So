@@ -1,7 +1,8 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
-import { warrantyCards } from "../db/schema.js"
+import { reminders, warrantyCards } from "../db/schema.js"
+import { currencyFor } from "./profile.service.js"
 
 function notFound() {
   return Object.assign(new Error("Warranty card not found"), { status: 404, expected: true })
@@ -10,12 +11,72 @@ function notFound() {
 /** Matches one card, only if it belongs to this user. */
 const ownCard = (userId, id) => and(eq(warrantyCards.id, id), eq(warrantyCards.userId, userId))
 
-export async function listCards(userId) {
-  return db
-    .select()
+// Warranty status, the same rule the app shows: "soon" means it ends in the next 30 days.
+const ends = warrantyCards.warrantyEnds
+const statusWhere = {
+  expired: sql`${ends} < current_date`,
+  soon: sql`${ends} between current_date and current_date + 30`,
+  active: sql`${ends} > current_date + 30`,
+  unknown: isNull(ends),
+}
+
+/** One page of the user's things, newest first, optionally by status and a search on name, brand or store. */
+export async function listCards(userId, { status, q, limit, offset }) {
+  const like = q ? `%${q}%` : null
+  const where = and(
+    eq(warrantyCards.userId, userId),
+    status ? statusWhere[status] : undefined,
+    like
+      ? or(
+          ilike(warrantyCards.name, like),
+          ilike(warrantyCards.brand, like),
+          ilike(warrantyCards.seller, like)
+        )
+      : undefined
+  )
+  const [cards, [{ total }]] = await Promise.all([
+    db
+      .select()
+      .from(warrantyCards)
+      .where(where)
+      .orderBy(desc(warrantyCards.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(warrantyCards).where(where),
+  ])
+  return { cards, total }
+}
+
+/** How many things the user has, in all and by warranty status. */
+export async function countCards(userId) {
+  const [row] = await db
+    .select({
+      all: count(),
+      active: count(sql`case when ${statusWhere.active} then 1 end`),
+      soon: count(sql`case when ${statusWhere.soon} then 1 end`),
+      expired: count(sql`case when ${statusWhere.expired} then 1 end`),
+      unknown: count(sql`case when ${statusWhere.unknown} then 1 end`),
+    })
     .from(warrantyCards)
     .where(eq(warrantyCards.userId, userId))
-    .orderBy(desc(warrantyCards.createdAt))
+  return row
+}
+
+/** Keeps one "warranty ends" reminder per thing, in step with its end date (none once it has passed). */
+async function syncWarrantyReminder(card) {
+  await db
+    .delete(reminders)
+    .where(and(eq(reminders.warrantyCardId, card.id), eq(reminders.kind, "warranty")))
+  // UTC, like the database's current_date used by the filters above.
+  const today = new Date().toISOString().slice(0, 10)
+  if (!card.warrantyEnds || card.warrantyEnds < today) return
+  await db.insert(reminders).values({
+    userId: card.userId,
+    warrantyCardId: card.id,
+    title: `${card.name} warranty ends`,
+    kind: "warranty",
+    due: card.warrantyEnds,
+  })
 }
 
 export async function getCard(userId, id) {
@@ -27,8 +88,9 @@ export async function getCard(userId, id) {
 export async function createCard(userId, card) {
   const [created] = await db
     .insert(warrantyCards)
-    .values({ ...card, userId })
+    .values({ ...card, userId, currency: await currencyFor(userId, card.currency) })
     .returning()
+  await syncWarrantyReminder(created)
   return created
 }
 
@@ -40,6 +102,7 @@ export async function updateCard(userId, id, changes) {
     .where(ownCard(userId, id))
     .returning()
   if (!updated) throw notFound()
+  if ("warrantyEnds" in changes || "name" in changes) await syncWarrantyReminder(updated)
   return updated
 }
 

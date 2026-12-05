@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { billFileSchema } from "../lib/bill-file.js"
+import { pagingSchema } from "../lib/paging.js"
 import * as billService from "../services/bill.service.js"
 
 const billSchema = billFileSchema.extend({
@@ -15,6 +16,11 @@ const updateSchema = billSchema
 
 const idSchema = z.uuid()
 
+const listSchema = pagingSchema.extend({
+  q: z.string().trim().max(200).optional(),
+  warrantyCardId: z.uuid("Unknown warranty card").optional(),
+})
+
 function handleError(res, where, error) {
   if (error.expected) return res.status(error.status).json({ error: error.message })
   console.error(`[bills.${where}]`, error)
@@ -26,9 +32,12 @@ function badId(res) {
   return res.status(404).json({ error: "Bill not found" })
 }
 
+/** ?q=&warrantyCardId=&limit=10&offset=0 → { bills, total } */
 export async function list(req, res) {
   try {
-    res.json({ bills: await billService.listBills(req.user.id) })
+    const query = listSchema.safeParse(req.query)
+    if (!query.success) return res.status(400).json({ error: query.error.issues[0].message })
+    res.json(await billService.listBills(req.user.id, query.data))
   } catch (error) {
     return handleError(res, "list", error)
   }

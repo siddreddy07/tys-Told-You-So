@@ -1,7 +1,7 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, count, desc, eq, getTableColumns, ilike } from "drizzle-orm"
 
 import { db } from "../config/db.js"
-import { bills } from "../db/schema.js"
+import { bills, warrantyCards } from "../db/schema.js"
 import { deleteFile, verifyBillFile } from "./upload.service.js"
 import { getCard } from "./warranty-card.service.js"
 
@@ -29,12 +29,25 @@ function isDuplicateCard(error) {
   return (error.code ?? error.cause?.code) === "23505"
 }
 
-export async function listBills(userId) {
-  return db
-    .select()
-    .from(bills)
-    .where(eq(bills.userId, userId))
-    .orderBy(desc(bills.createdAt))
+/** One page of the user's bills, newest first, each with its thing's name (null if unlinked). */
+export async function listBills(userId, { q, warrantyCardId, limit, offset }) {
+  const where = and(
+    eq(bills.userId, userId),
+    warrantyCardId ? eq(bills.warrantyCardId, warrantyCardId) : undefined,
+    q ? ilike(bills.name, `%${q}%`) : undefined
+  )
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({ ...getTableColumns(bills), cardName: warrantyCards.name })
+      .from(bills)
+      .leftJoin(warrantyCards, eq(bills.warrantyCardId, warrantyCards.id))
+      .where(where)
+      .orderBy(desc(bills.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(bills).where(where),
+  ])
+  return { bills: rows, total }
 }
 
 export async function getBill(userId, id) {

@@ -1,13 +1,17 @@
 import { z } from "zod"
 
 import * as authService from "../services/auth.service.js"
-import { withProfile } from "../services/profile.service.js"
+import { currencySchema } from "../lib/currency.js"
+import { updateProfile, withProfile } from "../services/profile.service.js"
 
 const signUpSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
   email: z.email(),
   password: z.string().min(8, "Password needs at least 8 characters"),
+  currency: currencySchema.optional(), // chosen on the sign-up form
 })
+
+const profileSchema = z.object({ currency: currencySchema })
 
 const signInSchema = z.object({
   email: z.email(),
@@ -29,8 +33,10 @@ export async function signUp(req, res) {
     if (!body.success) {
       return res.status(400).json({ error: body.error.issues[0].message })
     }
-    const user = await withProfile(await authService.signUp(body.data))
-    res.status(201).json({ user })
+    const { currency, ...account } = body.data
+    const created = await authService.signUp(account)
+    if (currency) await updateProfile(created.id, { currency })
+    res.status(201).json({ user: await withProfile(created) })
   } catch (error) {
     return handleError(res, "signUp", error)
   }
@@ -64,5 +70,18 @@ export async function me(_req, res) {
     res.json({ user })
   } catch (error) {
     return handleError(res, "me", error)
+  }
+}
+
+/** PATCH /auth/me { currency } → the updated user. */
+export async function updateMe(req, res) {
+  try {
+    const body = profileSchema.safeParse(req.body)
+    if (!body.success) return res.status(400).json({ error: body.error.issues[0].message })
+    const current = await authService.getCurrentUser()
+    await updateProfile(current.id, body.data)
+    res.json({ user: await withProfile(current) })
+  } catch (error) {
+    return handleError(res, "updateMe", error)
   }
 }

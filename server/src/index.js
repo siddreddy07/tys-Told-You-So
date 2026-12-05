@@ -5,6 +5,8 @@ import { withAuthContext } from "./config/auth.js"
 import { sql } from "./config/db.js"
 import { authRoutes } from "./routes/auth.routes.js"
 import { billRoutes } from "./routes/bill.routes.js"
+import { reminderRoutes } from "./routes/reminder.routes.js"
+import { repairRoutes } from "./routes/repair.routes.js"
 import { testimonialRoutes } from "./routes/testimonial.routes.js"
 import { uploadRoutes } from "./routes/upload.routes.js"
 import { warrantyCardRoutes } from "./routes/warranty-card.routes.js"
@@ -18,6 +20,8 @@ app.use(withAuthContext)
 app.use("/auth", authRoutes)
 app.use("/warranty-cards", warrantyCardRoutes)
 app.use("/bills", billRoutes)
+app.use("/reminders", reminderRoutes)
+app.use("/repairs", repairRoutes)
 app.use("/testimonials", testimonialRoutes)
 app.use("/uploads", uploadRoutes)
 

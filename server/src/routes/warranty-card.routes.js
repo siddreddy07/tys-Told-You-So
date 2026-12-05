@@ -8,6 +8,7 @@ export const warrantyCardRoutes = Router()
 warrantyCardRoutes.use(requireAuth)
 
 warrantyCardRoutes.get("/", cardController.list)
+warrantyCardRoutes.get("/counts", cardController.counts)
 warrantyCardRoutes.post("/", cardController.create)
 warrantyCardRoutes.get("/:id", cardController.get)
 warrantyCardRoutes.patch("/:id", cardController.update)
