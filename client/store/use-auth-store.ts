@@ -11,8 +11,12 @@ export type User = {
   avatarColor: string
   /** The user's own currency; null until they pick one in Settings. */
   currency: string | null
-  /** Pro plan: 5 new reminders a month instead of one at a time. Set by the server. */
+  /** Pro plan, worked out by the server from the user's Dodo subscription. */
   isPro: boolean
+  /** When the paid month ends (ISO); null on Free. */
+  proUntil: string | null
+  /** True when Pro stops at proUntil instead of renewing. */
+  proCancelled: boolean
 }
 
 type AuthState = {

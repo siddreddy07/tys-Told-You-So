@@ -1,9 +1,12 @@
 "use client"
 
-import { Check, X } from "lucide-react"
+import { Check, Loader2, X } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
-/** Toasts in the app's own style: a white card with a mint (done) or pink (failed) badge. */
+/**
+ * Toasts in the app's own style: a white card with a mint (done) or pink (failed) badge.
+ * A butter spinner badge only for waits with no button to show them (e.g. confirming a payment).
+ */
 const Toaster = (props: ToasterProps) => (
   <Sonner
     {...props}
@@ -16,6 +19,11 @@ const Toaster = (props: ToasterProps) => (
       error: (
         <span className="grid size-8 place-items-center rounded-full bg-pink-soft">
           <X className="size-4" strokeWidth={3} />
+        </span>
+      ),
+      loading: (
+        <span className="grid size-8 place-items-center rounded-full bg-butter-soft">
+          <Loader2 className="size-4 animate-spin" strokeWidth={3} />
         </span>
       ),
     }}

@@ -1,13 +1,14 @@
 "use client"
 
 import { Skeleton } from "boneyard-js/react"
-import { Loader2 } from "lucide-react"
+import { Crown, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
 import { Avatar } from "@/components/avatar"
 import { CurrencySelect } from "@/components/currency-select"
 import { PageHeading } from "@/components/page-heading"
+import { PlanCard } from "@/components/plan-card"
 import { currencyOrGuess } from "@/lib/currencies"
 import { todayISO } from "@/lib/dates"
 import { cn } from "@/lib/utils"
@@ -93,7 +94,15 @@ export default function SettingsPage() {
             <div className={cn(card, "flex items-center gap-3")}>
               <Avatar />
               <p className="min-w-0 flex-1 text-sm">
-                <span className="block font-extrabold">Signed in</span>
+                <span className="flex items-center gap-2 font-extrabold">
+                  Signed in
+                  {user.isPro && (
+                    <span className="flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold text-butter-soft">
+                      <Crown className="size-3 fill-butter-soft" strokeWidth={2.5} />
+                      Pro
+                    </span>
+                  )}
+                </span>
                 <span className="block truncate text-ink-soft">
                   {user.email}
                 </span>
@@ -127,6 +136,8 @@ export default function SettingsPage() {
             </div>
           )}
         </Skeleton>
+
+        {authStatus === "signed-in" && user && <PlanCard user={user} />}
 
         <div className={card}>
           <label
