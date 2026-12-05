@@ -21,10 +21,14 @@ export type NewProduct = Omit<Product, "id" | "imageUrl">
 
 type StuffState = {
   products: Product[]
+  /** "idle" before sign in, "loading" while fetching, "ready" once the list is here. */
+  status: "idle" | "loading" | "ready"
   /** Fetches the signed-in user's things from the server. */
   load: () => Promise<void>
   /** Empties the list (on sign out). */
   clear: () => void
+  /** Makes sure one thing is in the list, fetching it if the list doesn't have it. Throws if it doesn't exist. */
+  fetchProduct: (id: string) => Promise<void>
   addProduct: (product: NewProduct) => Promise<Product>
   updateProduct: (id: string, changes: Partial<NewProduct>) => Promise<void>
   removeProduct: (id: string) => Promise<void>
@@ -47,15 +51,33 @@ function toServer(changes: Partial<NewProduct>) {
 /** Your things, as saved on the server (warranty cards). Newest first. */
 export const useStuffStore = create<StuffState>((set) => ({
   products: [],
+  status: "idle",
 
   load: async () => {
-    const { cards } = await api<{ cards: Record<string, unknown>[] }>(
-      "/warranty-cards"
-    )
-    set({ products: cards.map(fromServer) })
+    set({ status: "loading" })
+    try {
+      const { cards } = await api<{ cards: Record<string, unknown>[] }>(
+        "/warranty-cards"
+      )
+      set({ products: cards.map(fromServer) })
+    } finally {
+      set({ status: "ready" })
+    }
   },
 
-  clear: () => set({ products: [] }),
+  clear: () => set({ products: [], status: "idle" }),
+
+  fetchProduct: async (id) => {
+    const { card } = await api<{ card: Record<string, unknown> }>(
+      `/warranty-cards/${id}`
+    )
+    const product = fromServer(card)
+    set((state) =>
+      state.products.some((p) => p.id === id)
+        ? state
+        : { products: [...state.products, product] }
+    )
+  },
 
   addProduct: async (product) => {
     const { card } = await api<{ card: Record<string, unknown> }>(

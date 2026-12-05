@@ -47,7 +47,6 @@ export default function RemindersPage() {
           />
           <NewReminder />
         </div>
-
         {open.length === 0 && (
           <div className="mt-5">
             <EmptyState

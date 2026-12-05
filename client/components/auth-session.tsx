@@ -1,6 +1,9 @@
 "use client"
 
 import { useEffect } from "react"
+
+// Registers every captured skeleton (from `npx boneyard-js build`) in the browser.
+import "@/bones/registry"
 import { toast } from "sonner"
 
 import { useAuthStore } from "@/store/use-auth-store"

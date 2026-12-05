@@ -26,6 +26,42 @@ const types: { label: string; value: "All" | DocType }[] = [
   { label: "Service bills", value: "Service bill" },
 ]
 
+/** One file in the list: name and type, then which thing it belongs to. */
+function DocRow({
+  doc: d,
+  productName,
+  onOpen,
+}: {
+  doc: Doc
+  productName?: string
+  onOpen?: () => void
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full px-4 py-3 text-left transition-colors hover:bg-paper-dark/60 md:px-5"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="truncate font-extrabold">{d.name}</p>
+          <span className="shrink-0 rounded-full bg-paper-dark px-2.5 py-0.5 text-sm font-bold">
+            {d.type}
+          </span>
+        </div>
+        <p className="mt-0.5 truncate text-sm text-ink-soft">
+          {productName ?? (
+            <span className="font-bold text-ink">
+              Tap to link it to a thing
+            </span>
+          )}
+          , added {formatDate(d.addedOn)}
+        </p>
+      </button>
+    </li>
+  )
+}
+
 export default function DocumentsPage() {
   const documents = useDocumentsStore((s) => s.documents)
   const products = useStuffStore((s) => s.products)
@@ -96,28 +132,12 @@ export default function DocumentsPage() {
           {shown.length > 0 ? (
             <ListCard>
               {shown.map((d) => (
-                <li key={d.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenDoc(d)}
-                    className="block w-full px-4 py-3 text-left transition-colors hover:bg-paper-dark/60 md:px-5"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="truncate font-extrabold">{d.name}</p>
-                      <span className="shrink-0 rounded-full bg-paper-dark px-2.5 py-0.5 text-sm font-bold">
-                        {d.type}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-sm text-ink-soft">
-                      {productName(d.productId) ?? (
-                        <span className="font-bold text-ink">
-                          Tap to link it to a thing
-                        </span>
-                      )}
-                      , added {formatDate(d.addedOn)}
-                    </p>
-                  </button>
-                </li>
+                <DocRow
+                  key={d.id}
+                  doc={d}
+                  productName={productName(d.productId)}
+                  onOpen={() => setOpenDoc(d)}
+                />
               ))}
             </ListCard>
           ) : (

@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "boneyard-js/react"
 import { useState } from "react"
 import { CherrySticker } from "stick-it-up"
 
@@ -9,6 +10,7 @@ import { ListCard } from "@/components/list-card"
 import { PageHeading } from "@/components/page-heading"
 import { ProductRow } from "@/components/product-row"
 import { warrantyStatus, type WarrantyStatus } from "@/lib/dates"
+import { useDataLoading } from "@/lib/use-data-loading"
 import { cn } from "@/lib/utils"
 import { useAddDrawer } from "@/store/use-add-drawer"
 import { useStuffStore } from "@/store/use-stuff-store"
@@ -23,6 +25,7 @@ const filters: { label: string; value: "all" | WarrantyStatus }[] = [
 
 export default function MyStuffPage() {
   const products = useStuffStore((s) => s.products)
+  const loading = useDataLoading()
   const setAddOpen = useAddDrawer((s) => s.setOpen)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<"all" | WarrantyStatus>("all")
@@ -44,9 +47,11 @@ export default function MyStuffPage() {
           sticker={<CherrySticker size={52} peel />}
           title="My Stuff"
           line={
-            filter === "all"
-              ? `${products.length} things`
-              : `${shown.length} of ${products.length}, ${active.label.toLowerCase()}`
+            loading
+              ? "Loading…"
+              : filter === "all"
+                ? `${products.length} things`
+                : `${shown.length} of ${products.length}, ${active.label.toLowerCase()}`
           }
         />
 
@@ -63,31 +68,33 @@ export default function MyStuffPage() {
         </div>
 
         <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1 pb-3">
-          {shown.length > 0 ? (
-            <ListCard>
-              {shown.map((p) => (
-                <ProductRow key={p.id} product={p} />
-              ))}
-            </ListCard>
-          ) : (
-            <EmptyState
-              {...(products.length === 0
-                ? {
-                    title: "Nothing saved yet",
-                    line: "Snap a bill and I’ll fill in the rest.",
-                    action: {
-                      label: "+ Add your first thing",
-                      onClick: () => setAddOpen(true),
-                    },
-                  }
-                : {
-                    title: q
-                      ? `Nothing matches “${query.trim()}”`
-                      : "Nothing in this filter",
-                    line: "Try a different word or another filter.",
-                  })}
-            />
-          )}
+          <Skeleton name="my-stuff-list" loading={loading}>
+            {shown.length > 0 ? (
+              <ListCard>
+                {shown.map((p) => (
+                  <ProductRow key={p.id} product={p} />
+                ))}
+              </ListCard>
+            ) : (
+              <EmptyState
+                {...(products.length === 0
+                  ? {
+                      title: "Nothing saved yet",
+                      line: "Snap a bill and I’ll fill in the rest.",
+                      action: {
+                        label: "+ Add your first thing",
+                        onClick: () => setAddOpen(true),
+                      },
+                    }
+                  : {
+                      title: q
+                        ? `Nothing matches “${query.trim()}”`
+                        : "Nothing in this filter",
+                      line: "Try a different word or another filter.",
+                    })}
+              />
+            )}
+          </Skeleton>
         </div>
       </div>
     </div>

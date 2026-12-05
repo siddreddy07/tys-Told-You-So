@@ -38,11 +38,13 @@ export async function uploadFile(
   onProgress?: (percent: number) => void
 ): Promise<UploadedFile> {
   checkBillFile(file)
-  const { token, expire, signature, publicKey, folder } =
-    await api<UploadAuth>("/uploads/auth", {
+  const { token, expire, signature, publicKey, folder } = await api<UploadAuth>(
+    "/uploads/auth",
+    {
       size: file.size,
       mimeType: file.type,
-    })
+    }
+  )
 
   const result = await upload({
     token,

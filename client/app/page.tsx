@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "boneyard-js/react"
 import Link from "next/link"
 
 import { Footer } from "@/components/footer"
@@ -9,8 +10,9 @@ import { ProductRow } from "@/components/product-row"
 import { ReminderRow } from "@/components/reminder-row"
 import { Welcome } from "@/components/welcome"
 import { warrantyStatus } from "@/lib/dates"
-import { useRemindersStore } from "@/store/use-reminders-store"
-import { useStuffStore } from "@/store/use-stuff-store"
+import { useDataLoading } from "@/lib/use-data-loading"
+import { useRemindersStore, type Reminder } from "@/store/use-reminders-store"
+import { useStuffStore, type Product } from "@/store/use-stuff-store"
 import { UserName } from "@/components/user-name"
 
 function SectionTitle({
@@ -40,7 +42,34 @@ function SectionTitle({
 export default function HomePage() {
   const products = useStuffStore((s) => s.products)
   const reminders = useRemindersStore((s) => s.reminders)
+  const loading = useDataLoading()
 
+  return (
+    <>
+      {/* Only the data part waits; the footer is static, so it's always drawn for real. */}
+      <Skeleton name="home" loading={loading}>
+        {products.length === 0 ? (
+          // New here, nothing saved yet: explain the app instead of showing empty lists.
+          <div className="mx-auto box-content max-w-6xl px-4 pt-4 md:px-6 md:pt-8">
+            <Welcome />
+          </div>
+        ) : (
+          <Dashboard products={products} reminders={reminders} />
+        )}
+      </Skeleton>
+      <Footer />
+    </>
+  )
+}
+
+/** The home page once something is saved: what needs a look, and what was added lately. */
+function Dashboard({
+  products,
+  reminders,
+}: {
+  products: Product[]
+  reminders: Reminder[]
+}) {
   const endingSoon = products.filter(
     (p) => warrantyStatus(p.warrantyEnds) === "soon"
   ).length
@@ -54,28 +83,16 @@ export default function HomePage() {
     month: "long",
   })
 
-  // New here, nothing saved yet: explain the app instead of showing empty lists.
-  if (products.length === 0) {
-    return (
-      <>
-        <div className="mx-auto box-content max-w-6xl px-4 pt-4 md:px-6 md:pt-8">
-          <Welcome />
-        </div>
-        <Footer />
-      </>
-    )
-  }
-
   return (
     <>
       <div className="mx-auto box-content max-w-6xl px-4 pt-4 md:px-6 md:pt-8">
         <p
           suppressHydrationWarning
-          className="text-sm font-bold text-ink-soft md:text-base"
+          className="w-fit text-sm font-bold text-ink-soft md:text-base"
         >
           {today}
         </p>
-        <h1 className="mt-1 font-display text-4xl leading-none font-extrabold tracking-tight md:text-6xl">
+        <h1 className="mt-1 w-fit font-display text-4xl leading-none font-extrabold tracking-tight md:text-6xl">
           <UserName suffix="’s things" />
         </h1>
         <p className="mt-2 text-ink-soft md:text-lg">
@@ -127,7 +144,6 @@ export default function HomePage() {
           </section>
         </div>
       </div>
-      <Footer />
     </>
   )
 }

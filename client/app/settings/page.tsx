@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "boneyard-js/react"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -13,7 +14,6 @@ import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/store/use-auth-store"
 import { useDocumentsStore } from "@/store/use-documents-store"
 import { useRemindersStore } from "@/store/use-reminders-store"
-import { useServiceStore } from "@/store/use-service-store"
 import { useStuffStore } from "@/store/use-stuff-store"
 import { useUserStore } from "@/store/use-user-store"
 
@@ -64,7 +64,6 @@ export default function SettingsPage() {
         .getState()
         .documents.map(({ url: _url, ...d }) => d),
       reminders: useRemindersStore.getState().reminders,
-      repairs: useServiceStore.getState().records,
     }
     const link = document.createElement("a")
     link.href = URL.createObjectURL(
@@ -79,7 +78,6 @@ export default function SettingsPage() {
     useStuffStore.setState({ products: [] })
     useDocumentsStore.setState({ documents: [] })
     useRemindersStore.setState({ reminders: [] })
-    useServiceStore.setState({ records: [] })
     setName("")
     setConfirmWipe(false)
   }
@@ -90,39 +88,45 @@ export default function SettingsPage() {
         <PageHeading title="Settings" />
 
         {/* Account */}
-        {authStatus === "signed-in" && user ? (
-          <div className={cn(card, "flex items-center gap-3")}>
-            <Avatar />
-            <p className="min-w-0 flex-1 text-sm">
-              <span className="block font-extrabold">Signed in</span>
-              <span className="block truncate text-ink-soft">{user.email}</span>
-            </p>
-            <button
-              type="button"
-              onClick={logOut}
-              disabled={loggingOut}
-              className="flex h-10 shrink-0 items-center gap-2 rounded-full border-2 border-line px-4 text-sm font-bold hover:bg-paper-dark disabled:opacity-70"
-            >
-              {loggingOut && <Loader2 className="size-4 animate-spin" />}
-              {loggingOut ? "Logging out…" : "Log out"}
-            </button>
-          </div>
-        ) : (
-          <div className={cn(card, "flex items-center gap-3 bg-butter-soft")}>
-            <p className="min-w-0 flex-1 text-sm">
-              <span className="font-extrabold">Saved on this device only.</span>{" "}
-              Sign up so a lost phone doesn’t take your bills with it.
-            </p>
-            <button
-              type="button"
-              disabled={authStatus === "loading"}
-              onClick={() => openAuth(true)}
-              className="h-10 shrink-0 rounded-full bg-ink px-4 text-sm font-bold text-white disabled:opacity-60"
-            >
-              Sign up
-            </button>
-          </div>
-        )}
+        <Skeleton name="settings-account" loading={authStatus === "loading"}>
+          {authStatus === "signed-in" && user ? (
+            <div className={cn(card, "flex items-center gap-3")}>
+              <Avatar />
+              <p className="min-w-0 flex-1 text-sm">
+                <span className="block font-extrabold">Signed in</span>
+                <span className="block truncate text-ink-soft">
+                  {user.email}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={logOut}
+                disabled={loggingOut}
+                className="flex h-10 shrink-0 items-center gap-2 rounded-full border-2 border-line px-4 text-sm font-bold hover:bg-paper-dark disabled:opacity-70"
+              >
+                {loggingOut && <Loader2 className="size-4 animate-spin" />}
+                {loggingOut ? "Logging out…" : "Log out"}
+              </button>
+            </div>
+          ) : (
+            <div className={cn(card, "flex items-center gap-3 bg-butter-soft")}>
+              <p className="min-w-0 flex-1 text-sm">
+                <span className="font-extrabold">
+                  Saved on this device only.
+                </span>{" "}
+                Sign up so a lost phone doesn’t take your bills with it.
+              </p>
+              <button
+                type="button"
+                disabled={authStatus === "loading"}
+                onClick={() => openAuth(true)}
+                className="h-10 shrink-0 rounded-full bg-ink px-4 text-sm font-bold text-white disabled:opacity-60"
+              >
+                Sign up
+              </button>
+            </div>
+          )}
+        </Skeleton>
 
         <div className={card}>
           <label
@@ -152,7 +156,7 @@ export default function SettingsPage() {
               <span className="block font-extrabold">Your currency</span>
               <span className="block text-ink-soft">
                 {user.currency
-                  ? "Saved. New prices and repair costs start in this one."
+                  ? "Saved. prices and repair costs start in this one."
                   : "From your location, not saved yet."}
               </span>
             </p>
