@@ -50,11 +50,25 @@ export function BrandName({ hovered }: { hovered: boolean }) {
                 : { width: "auto", opacity: 1, filter: "blur(0px)", y: 0 }
             }
             transition={{
+              // Width and lift keep the springy feel.
               type: "spring",
               bounce: 0.15,
               duration: 0.55,
               // Folding goes from the end ("o", "ou", "old"); unfolding from the start.
               delay: (short ? parts.length - 1 - i : i) * 0.07,
+              // Blur and fade ease instead: a spring overshoots, and blur below 0 is invalid CSS.
+              filter: {
+                type: "tween",
+                ease: "easeOut",
+                duration: 0.35,
+                delay: (short ? parts.length - 1 - i : i) * 0.07,
+              },
+              opacity: {
+                type: "tween",
+                ease: "easeOut",
+                duration: 0.35,
+                delay: (short ? parts.length - 1 - i : i) * 0.07,
+              },
             }}
           >
             {tail}
