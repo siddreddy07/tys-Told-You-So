@@ -1,11 +1,66 @@
-import { and, asc, count, eq } from "drizzle-orm"
+import { and, asc, count, eq, gte, ne, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { reminders } from "../db/schema.js"
+import { getOrCreateProfile } from "./profile.service.js"
 import { getCard } from "./warranty-card.service.js"
 
+function expected(status, message) {
+  return Object.assign(new Error(message), { status, expected: true })
+}
+
 function notFound() {
-  return Object.assign(new Error("Reminder not found"), { status: 404, expected: true })
+  return expected(404, "Reminder not found")
+}
+
+// Free: one of their own reminders at a time. Pro: this many new ones each month.
+const PRO_PER_MONTH = 5
+
+/**
+ * A reminder needs at least a day's notice: never today or before.
+ * The app asks for the day after tomorrow in the user's own time zone. The server's
+ * "today" is UTC, which can be a day off from theirs, so here tomorrow (UTC) is the
+ * earliest: it never refuses a date the app allowed, and always refuses the past and today.
+ */
+function checkDue(due) {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  if (due < tomorrow) {
+    throw expected(400, "Pick a date at least a day ahead")
+  }
+}
+
+/** The user's own (service) reminders; the "warranty ends" ones don't count towards limits. */
+const ownService = (userId) => and(eq(reminders.userId, userId), eq(reminders.kind, "service"))
+
+const LIMIT_REACHED = {
+  free: "Free plan: one reminder at a time. Mark it done to add another.",
+  pro: `Pro has ${PRO_PER_MONTH} new reminders a month. More next month.`,
+}
+
+/**
+ * Holds this user's lock until the end of the transaction, so two saves at the same
+ * moment take turns: the second one counts only after the first is saved.
+ */
+const lockUser = (userId) =>
+  db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`)
+
+/**
+ * True while the user may have one more: Free has no other open one of their own,
+ * Pro made fewer than 5 this month. Checked inside the same statement that saves.
+ */
+function underLimit(userId, isPro, { reopening } = {}) {
+  const counted = db
+    .select({ n: count() })
+    .from(reminders)
+    .where(
+      and(
+        ownService(userId),
+        isPro
+          ? gte(reminders.createdAt, sql`date_trunc('month', now())`)
+          : and(eq(reminders.done, false), reopening ? ne(reminders.id, reopening) : undefined)
+      )
+    )
+  return sql`(${counted}) < ${isPro ? PRO_PER_MONTH : 1}`
 }
 
 /** Matches one reminder, only if it belongs to this user. */
@@ -39,16 +94,44 @@ export async function getReminder(userId, id) {
 
 /** The user's own reminders are "service"; "warranty" ones are made by the server with each thing. */
 export async function createReminder(userId, reminder) {
+  checkDue(reminder.due)
   if (reminder.warrantyCardId) await getCard(userId, reminder.warrantyCardId)
-  const [created] = await db
-    .insert(reminders)
-    .values({ ...reminder, userId, kind: "service" })
-    .returning()
-  return created
+  const { isPro } = await getOrCreateProfile(userId)
+  // One transaction: wait for the lock, then save only if still under the limit.
+  const [, { rows }] = await db.batch([
+    lockUser(userId),
+    db.execute(sql`
+      insert into ${reminders} (user_id, warranty_card_id, title, kind, due)
+      select ${userId}::uuid, ${reminder.warrantyCardId ?? null}::uuid, ${reminder.title}, 'service', ${reminder.due}::date
+      where ${underLimit(userId, isPro)}
+      returning id`),
+  ])
+  if (rows.length === 0) throw expected(409, isPro ? LIMIT_REACHED.pro : LIMIT_REACHED.free)
+  return getReminder(userId, rows[0].id)
 }
 
 export async function updateReminder(userId, id, changes) {
+  if (changes.due) checkDue(changes.due)
   if (changes.warrantyCardId) await getCard(userId, changes.warrantyCardId)
+
+  // Undoing "done" on one of their own makes it open again, which counts on Free.
+  if (changes.done === false) {
+    const current = await getReminder(userId, id)
+    const { isPro } = await getOrCreateProfile(userId)
+    if (current.kind === "service" && current.done && !isPro) {
+      const [, reopened] = await db.batch([
+        lockUser(userId),
+        db
+          .update(reminders)
+          .set(changes)
+          .where(and(ownReminder(userId, id), underLimit(userId, false, { reopening: id })))
+          .returning(),
+      ])
+      if (reopened.length === 0) throw expected(409, LIMIT_REACHED.free)
+      return reopened[0]
+    }
+  }
+
   const [updated] = await db
     .update(reminders)
     .set(changes)

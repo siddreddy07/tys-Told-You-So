@@ -26,6 +26,8 @@ export const profiles = pgTable("profiles", {
   avatarColor: text().notNull(),
   // The user's own currency (3-letter code). Null until they pick one in Settings.
   currency: text(),
+  // Pro plan: more reminders (5 a month instead of one at a time). Set by the server only.
+  isPro: boolean().notNull().default(false),
   ...timestamps,
 })
 
