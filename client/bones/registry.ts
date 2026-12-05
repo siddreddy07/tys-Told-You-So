@@ -3,16 +3,18 @@
 import { registerBones } from 'boneyard-js'
 import { configureBoneyard } from 'boneyard-js/react'
 
-import _home from './home.bones.json'
+import _documents_list from './documents-list.bones.json'
+import _settings_account from './settings-account.bones.json'
 import _product from './product.bones.json'
 import _my_stuff_list from './my-stuff-list.bones.json'
-import _settings_account from './settings-account.bones.json'
+import _home from './home.bones.json'
 
 configureBoneyard({"color":"rgba(38, 34, 43, 0.07)","animate":"pulse","speed":"1.6s","transition":200})
 
 registerBones({
-  "home": _home,
+  "documents-list": _documents_list,
+  "settings-account": _settings_account,
   "product": _product,
   "my-stuff-list": _my_stuff_list,
-  "settings-account": _settings_account,
+  "home": _home,
 })

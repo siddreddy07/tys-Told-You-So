@@ -48,7 +48,7 @@ export default function MyStuffPage() {
           title="My Stuff"
           line={
             loading
-              ? "Loading…"
+              ? " " // an empty line that keeps its height, so nothing jumps
               : filter === "all"
                 ? `${products.length} things`
                 : `${shown.length} of ${products.length}, ${active.label.toLowerCase()}`
