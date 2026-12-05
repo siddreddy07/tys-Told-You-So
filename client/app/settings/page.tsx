@@ -5,7 +5,9 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import { Avatar } from "@/components/avatar"
+import { CurrencySelect } from "@/components/currency-select"
 import { PageHeading } from "@/components/page-heading"
+import { currencyOrGuess } from "@/lib/currencies"
 import { todayISO } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/store/use-auth-store"
@@ -29,6 +31,14 @@ export default function SettingsPage() {
   const authStatus = useAuthStore((s) => s.status)
   const openAuth = useAuthStore((s) => s.setDialogOpen)
   const signOut = useAuthStore((s) => s.signOut)
+  const setCurrency = useAuthStore((s) => s.setCurrency)
+
+  /** Picking a currency (or saving the location's) makes it the user's own, everywhere. */
+  function saveCurrency(currency: string) {
+    setCurrency(currency)
+      .then(() => toast.success(`Currency saved: ${currency}.`))
+      .catch((error: Error) => toast.error(error.message))
+  }
   const [loggingOut, setLoggingOut] = useState(false)
 
   async function logOut() {
@@ -136,6 +146,32 @@ export default function SettingsPage() {
           />
         </div>
 
+        {authStatus === "signed-in" && user && (
+          <div className={cn(card, "flex items-center gap-3")}>
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="block font-extrabold">Your currency</span>
+              <span className="block text-ink-soft">
+                {user.currency
+                  ? "Saved. New prices and repair costs start in this one."
+                  : "From your location, not saved yet."}
+              </span>
+            </p>
+            <CurrencySelect
+              value={currencyOrGuess(user.currency)}
+              onChange={saveCurrency}
+            />
+            {!user.currency && (
+              <button
+                type="button"
+                onClick={() => saveCurrency(currencyOrGuess(null))}
+                className="h-12 shrink-0 rounded-2xl bg-ink px-4 text-sm font-bold text-white active:scale-95"
+              >
+                Save
+              </button>
+            )}
+          </div>
+        )}
+
         <div className={card}>
           <p className="font-extrabold">Nudge me before a warranty ends</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
@@ -146,7 +182,7 @@ export default function SettingsPage() {
                 onClick={() => setNudgeDays(d)}
                 aria-pressed={nudgeDays === d}
                 className={cn(
-                  "h-10 rounded-full text-xs border-2 sm:text-sm font-bold active:scale-95",
+                  "h-10 rounded-full border-2 text-xs font-bold active:scale-95 sm:text-sm",
                   nudgeDays === d
                     ? "border-ink bg-ink text-white"
                     : "border-line hover:bg-paper-dark"

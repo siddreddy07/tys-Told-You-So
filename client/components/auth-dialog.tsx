@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { CurrencySelect } from "@/components/currency-select"
 import { TysMark } from "@/components/tys-mark"
 import {
   Dialog,
@@ -11,6 +12,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { detectCurrency } from "@/lib/currencies"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/store/use-auth-store"
 import { useUserStore } from "@/store/use-user-store"
@@ -44,6 +46,8 @@ export function AuthDialog() {
   const [mode, setMode] = useState<"up" | "in">("up")
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  // Filled in from where they are; whatever they leave here is saved as theirs.
+  const [currency, setCurrency] = useState(detectCurrency)
   const text = copy[mode]
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -56,7 +60,7 @@ export function AuthDialog() {
     setBusy(true)
     try {
       if (mode === "up") {
-        const user = await signUp({ name, email, password })
+        const user = await signUp({ name, email, password, currency })
         toast.success(`You’re in, ${user.name}. Told you it’d be easy.`)
       } else {
         const user = await signIn({ email, password })
@@ -126,6 +130,16 @@ export function AuthDialog() {
                 aria-label="Email"
                 className={field}
               />
+              {mode === "up" && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line bg-white py-1 pr-1 pl-4">
+                  <span className="text-sm font-bold">Your currency</span>
+                  <CurrencySelect
+                    value={currency}
+                    onChange={setCurrency}
+                    className="h-10 border-0 bg-paper-dark"
+                  />
+                </div>
+              )}
               <div className="relative">
                 <input
                   name="password"

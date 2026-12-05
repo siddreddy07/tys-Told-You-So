@@ -9,6 +9,8 @@ export type User = {
   name: string
   /** Picked at random once by the server, then always the same. */
   avatarColor: string
+  /** The user's own currency; null until they pick one in Settings. */
+  currency: string | null
 }
 
 type AuthState = {
@@ -22,9 +24,11 @@ type AuthState = {
     name?: string
     email: string
     password: string
+    currency?: string
   }) => Promise<User>
   signIn: (input: { email: string; password: string }) => Promise<User>
   signOut: () => Promise<void>
+  setCurrency: (currency: string) => Promise<void>
 }
 
 /** The account name wins: copy it into the local name (localStorage) everywhere reads. */
@@ -68,5 +72,14 @@ export const useAuthStore = create<AuthState>()((set) => ({
   signOut: async () => {
     await api("/auth/sign-out", {})
     set({ user: null, status: "signed-out" })
+  },
+
+  setCurrency: async (currency) => {
+    const { user } = await api<{ user: User }>(
+      "/auth/me",
+      { currency },
+      "PATCH"
+    )
+    set({ user })
   },
 }))
