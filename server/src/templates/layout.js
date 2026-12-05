@@ -2,7 +2,7 @@
  * The look every email shares, in the app's sticker-book style, built the way email apps
  * need it: tables and inline styles only (no CSS file; Gmail drops web fonts and SVG, so
  * round system fonts and a hosted PNG logo). A template fills in the card; this adds the
- * receipt strip with the logo on top and the footer below.
+ * receipt strip with the logo on top and one footer line below. Kept short: phones first.
  */
 
 export const colors = {
@@ -45,35 +45,18 @@ export const chip = (text, bg) =>
 /** The dark pill button. */
 export const button = (text, url) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${colors.ink};border-radius:999px;">
-    <a href="${url}" style="display:inline-block;padding:14px 26px;font-family:${font};font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">${escape(text)} &rarr;</a>
+    <a href="${url}" style="display:inline-block;padding:12px 22px;font-family:${font};font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">${escape(text)} &rarr;</a>
   </td></tr></table>`
 
 /**
- * A little printed receipt: label on the left, value on the right, dashed edges.
- * @param {Array<[string, string]>} rows
- */
-export const receipt = (rows) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${colors.cream};border-top:2px dashed ${colors.line};border-bottom:2px dashed ${colors.line};">
-    ${rows
-      .map(
-        ([label, value]) =>
-          `<tr><td style="padding:8px 14px;font-family:${mono};font-size:12px;color:${colors.inkSoft};text-transform:uppercase;letter-spacing:1px;">${escape(label)}</td>
-               <td align="right" style="padding:8px 14px;font-family:${mono};font-size:13px;font-weight:700;color:${colors.ink};text-transform:uppercase;">${escape(value)}</td></tr>`
-      )
-      .join("")}
-  </table>`
-
-/**
- * One row with a pastel circle icon, a bold line and a soft line under it.
+ * One short feature line: a small pastel circle with an emoji, a bold name and a few words.
  * @param {string} icon an emoji
  */
 export const feature = (icon, bg, title, line) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;"><tr>
-    <td width="44" valign="top"><div style="width:40px;height:40px;line-height:40px;border-radius:999px;background:${bg};text-align:center;font-size:19px;">${icon}</div></td>
-    <td valign="top" style="padding-left:12px;font-family:${font};">
-      <div style="font-size:15px;font-weight:700;color:${colors.ink};">${escape(title)}</div>
-      <div style="font-size:14px;line-height:1.45;color:${colors.inkSoft};">${escape(line)}</div>
-    </td></tr></table>`
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px;"><tr>
+    <td width="34" valign="middle"><div style="width:28px;height:28px;line-height:28px;border-radius:999px;background:${bg};text-align:center;font-size:14px;">${icon}</div></td>
+    <td valign="middle" style="font-family:${font};font-size:14px;line-height:1.4;color:${colors.inkSoft};"><b style="color:${colors.ink};">${escape(title)}</b> &middot; ${escape(line)}</td>
+  </tr></table>`
 
 /**
  * The whole email around a card.
@@ -96,43 +79,35 @@ export function layout({ title, label, preheader, card, footer, appUrl }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${colors.cream};">
 
   <!-- Receipt strip with the logo -->
-  <tr><td align="center" style="background:${colors.butter};padding:20px 16px 0;">
+  <tr><td align="center" style="background:${colors.butter};padding:14px 16px 0;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
       <tr>
-        <td style="padding-bottom:16px;">
+        <td style="padding-bottom:12px;">
           <a href="${appUrl}" style="text-decoration:none;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td><img src="${LOGO_URL}" width="48" height="48" alt="" style="display:block;border:0;border-radius:12px;"></td>
-              <td style="padding-left:10px;font-family:${font};font-size:21px;font-weight:800;color:${colors.ink};">Told You So</td>
+              <td><img src="${LOGO_URL}" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px;"></td>
+              <td style="padding-left:8px;font-family:${font};font-size:18px;font-weight:800;color:${colors.ink};">Told You So</td>
             </tr></table>
           </a>
         </td>
-        <td align="right" style="padding-bottom:16px;font-family:${mono};font-size:11px;letter-spacing:2px;color:${colors.inkSoft};">${escape(label)}</td>
+        <td align="right" style="padding-bottom:12px;font-family:${mono};font-size:11px;letter-spacing:2px;color:${colors.inkSoft};">${escape(label)}</td>
       </tr>
       <tr><td colspan="2" style="border-top:2px dashed #e8cf86;font-size:0;line-height:0;">&nbsp;</td></tr>
     </table>
   </td></tr>
 
   <!-- The card -->
-  <tr><td align="center" style="padding:26px 16px 8px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#ffffff;border:1px solid ${colors.line};border-radius:28px;box-shadow:0 14px 30px rgba(38,34,43,0.08);">
-      <tr><td style="padding:30px 26px 28px;font-family:${font};color:${colors.ink};">
+  <tr><td align="center" style="padding:18px 14px 6px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#ffffff;border:1px solid ${colors.line};border-radius:24px;box-shadow:0 10px 24px rgba(38,34,43,0.07);">
+      <tr><td style="padding:22px 20px 22px;font-family:${font};color:${colors.ink};">
 ${card}
       </td></tr>
     </table>
   </td></tr>
 
   <!-- Footer -->
-  <tr><td align="center" style="padding:16px 16px 36px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
-      <tr><td align="center" style="font-family:${mono};font-size:11px;line-height:1.7;letter-spacing:1px;color:${colors.inkSoft};">
-        BILL ........ SAVED<br>NAG ......... ON TIME<br>TOTAL HASSLE ...... &#8377;0
-      </td></tr>
-      <tr><td align="center" style="padding-top:14px;font-family:${font};font-size:12px;line-height:1.5;color:${colors.inkSoft};">
-        ${escape(footer)}<br>
-        <a href="${appUrl}/settings" style="color:${colors.inkSoft};">Settings</a>
-      </td></tr>
-    </table>
+  <tr><td align="center" style="padding:10px 16px 24px;font-family:${font};font-size:12px;line-height:1.5;color:${colors.inkSoft};">
+    ${escape(footer)} &middot; <a href="${appUrl}/settings" style="color:${colors.inkSoft};">Settings</a>
   </td></tr>
 
 </table>
