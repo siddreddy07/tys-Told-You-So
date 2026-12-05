@@ -1,23 +1,11 @@
 import { z } from "zod"
 
+import { billFileSchema } from "../lib/bill-file.js"
 import * as billService from "../services/bill.service.js"
 
-const MAX_BILL_SIZE = 10 * 1024 * 1024 // 10 MB
-
-const billSchema = z.object({
+const billSchema = billFileSchema.extend({
   url: z.url("Enter a valid file link"),
-  name: z.string({ error: "File name is required" }).trim().min(1, "File name is required").max(200),
-  size: z
-    .number({ error: "File size is required" })
-    .int()
-    .positive("File is empty")
-    .max(MAX_BILL_SIZE, "Bills can be up to 10 MB"),
-  mimeType: z
-    .string({ error: "File type is required" })
-    .refine(
-      (type) => type.startsWith("image/") || type === "application/pdf",
-      "Bills must be an image or a PDF"
-    ),
+  fileId: z.string({ error: "File id is required" }).trim().min(1, "File id is required"),
   warrantyCardId: z.uuid("Unknown warranty card").nullable().optional(),
 })
 

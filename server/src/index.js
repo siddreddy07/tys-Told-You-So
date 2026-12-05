@@ -6,6 +6,7 @@ import { sql } from "./config/db.js"
 import { authRoutes } from "./routes/auth.routes.js"
 import { billRoutes } from "./routes/bill.routes.js"
 import { testimonialRoutes } from "./routes/testimonial.routes.js"
+import { uploadRoutes } from "./routes/upload.routes.js"
 import { warrantyCardRoutes } from "./routes/warranty-card.routes.js"
 
 const app = express()
@@ -18,6 +19,7 @@ app.use("/auth", authRoutes)
 app.use("/warranty-cards", warrantyCardRoutes)
 app.use("/bills", billRoutes)
 app.use("/testimonials", testimonialRoutes)
+app.use("/uploads", uploadRoutes)
 
 // Health check: is the server up, and can it reach the database?
 app.get("/health", async (_req, res) => {

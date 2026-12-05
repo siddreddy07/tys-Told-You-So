@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { bills } from "../db/schema.js"
+import { deleteFile, verifyBillFile } from "./upload.service.js"
 import { getCard } from "./warranty-card.service.js"
 
 function expected(status, message) {
@@ -42,15 +43,21 @@ export async function getBill(userId, id) {
   return bill
 }
 
+/**
+ * The file details the client sent, with url, size and type replaced by what ImageKit really has.
+ * If the bill can't be saved, its file is deleted from ImageKit so nothing is left behind.
+ */
 export async function createBill(userId, { warrantyCardId, ...file }) {
-  if (warrantyCardId) await checkCardFree(userId, warrantyCardId)
   try {
+    if (warrantyCardId) await checkCardFree(userId, warrantyCardId)
+    Object.assign(file, await verifyBillFile(file.fileId))
     const [created] = await db
       .insert(bills)
       .values({ ...file, userId, warrantyCardId: warrantyCardId ?? null })
       .returning()
     return created
   } catch (error) {
+    await deleteFile(file.fileId)
     if (isDuplicateCard(error)) throw expected(409, "This warranty card already has a bill")
     throw error
   }
@@ -60,6 +67,7 @@ export async function createBill(userId, { warrantyCardId, ...file }) {
 export async function updateBill(userId, id, changes) {
   await getBill(userId, id)
   if (changes.warrantyCardId) await checkCardFree(userId, changes.warrantyCardId, id)
+  if (changes.fileId) Object.assign(changes, await verifyBillFile(changes.fileId))
   try {
     const [updated] = await db
       .update(bills)
@@ -73,10 +81,12 @@ export async function updateBill(userId, id, changes) {
   }
 }
 
+/** Deletes the bill, then its file on ImageKit. */
 export async function deleteBill(userId, id) {
   const [deleted] = await db
     .delete(bills)
     .where(ownBill(userId, id))
-    .returning({ id: bills.id })
+    .returning({ fileId: bills.fileId })
   if (!deleted) throw expected(404, "Bill not found")
+  await deleteFile(deleted.fileId)
 }

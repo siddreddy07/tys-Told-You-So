@@ -42,12 +42,14 @@ export const warrantyCards = pgTable(
     price: numeric({ precision: 12, scale: 2, mode: "number" }),
     purchaseDate: date(),
     warrantyEnds: date(),
+    // A picture of the product. Set only by the server (never sent by the app); may stay empty.
+    imageUrl: text(),
     ...timestamps,
   },
   (t) => [index().on(t.userId, t.createdAt)]
 )
 
-// The purchase bill file (url for now; Cloudinary later). May belong to a warranty card, or not.
+// The purchase bill file, stored on ImageKit. May belong to a warranty card, or not.
 export const bills = pgTable(
   "bills",
   {
@@ -60,6 +62,7 @@ export const bills = pgTable(
       .unique()
       .references(() => warrantyCards.id, { onDelete: "set null" }),
     url: text().notNull(),
+    fileId: text().notNull(), // ImageKit's id for the file, to delete it with the bill
     name: text().notNull(), // the original file name, e.g. "tv-invoice.pdf"
     size: integer().notNull(), // bytes
     mimeType: text().notNull(), // an image/* type or application/pdf
