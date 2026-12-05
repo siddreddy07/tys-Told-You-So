@@ -18,6 +18,7 @@ const idSchema = z.uuid()
 
 const listSchema = pagingSchema.extend({
   q: z.string().trim().max(200).optional(),
+  linked: z.enum(["linked", "unlinked"]).optional(),
   warrantyCardId: z.uuid("Unknown warranty card").optional(),
 })
 
@@ -32,7 +33,7 @@ function badId(res) {
   return res.status(404).json({ error: "Bill not found" })
 }
 
-/** ?q=&warrantyCardId=&limit=10&offset=0 → { bills, total } */
+/** ?q=&linked=linked|unlinked&warrantyCardId=&limit=10&offset=0 → { bills, total }, newest first */
 export async function list(req, res) {
   try {
     const query = listSchema.safeParse(req.query)

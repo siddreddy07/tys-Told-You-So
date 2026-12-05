@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, ilike } from "drizzle-orm"
+import { and, count, desc, eq, getTableColumns, ilike, isNotNull, isNull, or } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { bills, warrantyCards } from "../db/schema.js"
@@ -29,12 +29,19 @@ function isDuplicateCard(error) {
   return (error.code ?? error.cause?.code) === "23505"
 }
 
-/** One page of the user's bills, newest first, each with its thing's name (null if unlinked). */
-export async function listBills(userId, { q, warrantyCardId, limit, offset }) {
+/**
+ * One page of the user's bills, newest first, each with its thing's name (null if unlinked).
+ * q matches the file name or the thing's name; linked: "linked" or "unlinked" narrows it.
+ */
+export async function listBills(userId, { q, linked, warrantyCardId, limit, offset }) {
+  // Escape LIKE's wildcards so "%" or "_" in the search are matched as typed.
+  const like = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null
   const where = and(
     eq(bills.userId, userId),
     warrantyCardId ? eq(bills.warrantyCardId, warrantyCardId) : undefined,
-    q ? ilike(bills.name, `%${q}%`) : undefined
+    linked === "linked" ? isNotNull(bills.warrantyCardId) : undefined,
+    linked === "unlinked" ? isNull(bills.warrantyCardId) : undefined,
+    like ? or(ilike(bills.name, like), ilike(warrantyCards.name, like)) : undefined
   )
   const [rows, [{ total }]] = await Promise.all([
     db
@@ -45,7 +52,11 @@ export async function listBills(userId, { q, warrantyCardId, limit, offset }) {
       .orderBy(desc(bills.createdAt))
       .limit(limit)
       .offset(offset),
-    db.select({ total: count() }).from(bills).where(where),
+    db
+      .select({ total: count() })
+      .from(bills)
+      .leftJoin(warrantyCards, eq(bills.warrantyCardId, warrantyCards.id))
+      .where(where),
   ])
   return { bills: rows, total }
 }
