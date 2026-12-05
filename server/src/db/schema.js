@@ -67,3 +67,17 @@ export const bills = pgTable(
   },
   (t) => [index().on(t.userId, t.createdAt)]
 )
+
+// What people say about the app. Anyone can leave one; userId is set only when signed in.
+export const testimonials = pgTable(
+  "testimonials",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid().references(() => users.id, { onDelete: "set null" }),
+    name: text().notNull(),
+    avatarColor: text().notNull(), // chosen by the writer, one of AVATAR_COLORS
+    description: text().notNull(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.createdAt)]
+)

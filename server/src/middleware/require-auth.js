@@ -11,3 +11,9 @@ export async function requireAuth(req, res, next) {
     res.status(500).json({ error: "Something went wrong. Try again." })
   }
 }
+
+/** Never blocks: puts the user on req.user when signed in, or null when not. */
+export async function optionalAuth(req, _res, next) {
+  req.user = await getCurrentUser().catch(() => null)
+  next()
+}
