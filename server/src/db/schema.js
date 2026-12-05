@@ -28,8 +28,26 @@ export const profiles = pgTable("profiles", {
   avatarColor: text().notNull(),
   // The user's own currency (3-letter code). Null until they pick one in Settings.
   currency: text(),
-  // Pro plan: more reminders (5 a month instead of one at a time). Set by the server only.
-  isPro: boolean().notNull().default(false),
+  ...timestamps,
+})
+
+// The user's Pro plan, one row per user (none = Free). Monthly only for now.
+// Pro isn't stored as a switch: it's worked out from this row every time (lib/plan.js).
+export const subscriptions = pgTable("subscriptions", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // razorpay = they pay; comp = we gave it free (testers, friends), set by hand.
+  provider: text({ enum: ["razorpay", "comp"] }).notNull(),
+  // Razorpay's subscription id (sub_…), to match its webhooks. Null for comp.
+  providerSubscriptionId: text().unique(),
+  plan: text({ enum: ["monthly"] }).notNull().default("monthly"),
+  // created: checkout started, not paid yet. active: paid. past_due: a charge failed (3 days' grace).
+  // cancelled: no renewal, Pro until currentPeriodEnd. expired: over.
+  status: text({ enum: ["created", "active", "past_due", "cancelled", "expired"] }).notNull(),
+  currentPeriodEnd: timestamp({ withTimezone: true }), // paid until here; null for comp = no end
+  cancelAtPeriodEnd: boolean().notNull().default(false),
+  pastDueSince: timestamp({ withTimezone: true }), // when a charge first failed, for the grace
   ...timestamps,
 })
 

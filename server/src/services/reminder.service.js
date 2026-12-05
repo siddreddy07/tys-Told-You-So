@@ -8,7 +8,7 @@ import {
   rescheduleReminderEmails,
   scheduleReminderEmails,
 } from "./email.service.js"
-import { getOrCreateProfile } from "./profile.service.js"
+import { getPlan } from "./subscription.service.js"
 import { getCard } from "./warranty-card.service.js"
 
 function expected(status, message) {
@@ -102,7 +102,7 @@ export async function getReminder(userId, id) {
 export async function createReminder(userId, reminder) {
   checkDue(reminder.due)
   if (reminder.warrantyCardId) await getCard(userId, reminder.warrantyCardId)
-  const { isPro } = await getOrCreateProfile(userId)
+  const { isPro } = await getPlan(userId)
   // One transaction: wait for the lock, then save only if still under the limit.
   const [, { rows }] = await db.batch([
     lockUser(userId),
@@ -128,7 +128,7 @@ export async function updateReminder(userId, id, changes) {
   // Undoing "done" on one of their own makes it open again, which counts on Free.
   if (changes.done === false) {
     const current = await getReminder(userId, id)
-    const { isPro } = await getOrCreateProfile(userId)
+    const { isPro } = await getPlan(userId)
     if (current.kind === "service" && current.done && !isPro) {
       const [, reopened] = await db.batch([
         lockUser(userId),

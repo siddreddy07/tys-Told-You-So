@@ -1,9 +1,10 @@
-import { and, eq, gte, lte } from "drizzle-orm"
+import { and, eq, gte, lte, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { APP_URL, EMAIL_FROM, resend } from "../config/resend.js"
 import { reminderEmail } from "../emails/reminder-email.js"
-import { profiles, reminderEmails, reminders, users } from "../db/schema.js"
+import { reminderEmails, reminders, subscriptions, users } from "../db/schema.js"
+import { isProSql } from "./subscription.service.js"
 
 /*
  * Reminder emails, scheduled ahead on Resend.
@@ -50,11 +51,11 @@ function emailTargets(where) {
       due: reminders.due,
       email: users.email,
       name: users.name,
-      isPro: profiles.isPro,
+      isPro: sql`coalesce(${isProSql}, false)`.mapWith(Boolean),
     })
     .from(reminders)
     .innerJoin(users, eq(users.id, reminders.userId))
-    .leftJoin(profiles, eq(profiles.userId, reminders.userId))
+    .leftJoin(subscriptions, eq(subscriptions.userId, reminders.userId))
     .where(
       and(
         eq(reminders.done, false),

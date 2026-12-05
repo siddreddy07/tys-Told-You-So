@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm"
 import { db } from "../config/db.js"
 import { DEFAULT_CURRENCY } from "../lib/currency.js"
 import { AVATAR_COLORS, profiles } from "../db/schema.js"
+import { getPlan } from "./subscription.service.js"
 
 /** The user's profile. Created on first call with a random avatar colour, which then never changes. */
 export async function getOrCreateProfile(userId) {
@@ -18,10 +19,16 @@ export async function getOrCreateProfile(userId) {
   return existing
 }
 
-/** The user as the app sees it: Neon Auth's user plus our profile fields (currency is null until picked). */
+/**
+ * The user as the app sees it: Neon Auth's user plus our profile fields (currency is null
+ * until picked) and their plan (isPro, proUntil), worked out from their subscription.
+ */
 export async function withProfile(user) {
-  const { avatarColor, currency, isPro } = await getOrCreateProfile(user.id)
-  return { ...user, avatarColor, currency, isPro }
+  const [{ avatarColor, currency }, { isPro, proUntil }] = await Promise.all([
+    getOrCreateProfile(user.id),
+    getPlan(user.id),
+  ])
+  return { ...user, avatarColor, currency, isPro, proUntil }
 }
 
 /** Changes what the user can change in their profile: for now, their currency. */
