@@ -1,8 +1,9 @@
 import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
-import { reminders, warrantyCards } from "../db/schema.js"
+import { bills, reminders, warrantyCards } from "../db/schema.js"
 import { currencyFor } from "./profile.service.js"
+import { deleteFile } from "./upload.service.js"
 
 function notFound() {
   return Object.assign(new Error("Warranty card not found"), { status: 404, expected: true })
@@ -45,6 +46,33 @@ export async function listCards(userId, { status, q, limit, offset }) {
     db.select({ total: count() }).from(warrantyCards).where(where),
   ])
   return { cards, total }
+}
+
+/**
+ * The user's things matched by name, newest first. With withoutBill, only those with no
+ * bill yet (one bill per thing), for linking a bill.
+ */
+export async function searchCards(userId, { q, limit, withoutBill }) {
+  // Escape LIKE's wildcards so "%" or "_" in the search are matched as typed.
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`
+  return db
+    .select({
+      id: warrantyCards.id,
+      name: warrantyCards.name,
+      brand: warrantyCards.brand,
+      warrantyEnds: warrantyCards.warrantyEnds,
+    })
+    .from(warrantyCards)
+    .leftJoin(bills, eq(bills.warrantyCardId, warrantyCards.id))
+    .where(
+      and(
+        eq(warrantyCards.userId, userId),
+        withoutBill ? isNull(bills.id) : undefined,
+        ilike(warrantyCards.name, like)
+      )
+    )
+    .orderBy(desc(warrantyCards.createdAt))
+    .limit(limit)
 }
 
 /** How many things the user has, in all and by warranty status. */
@@ -107,10 +135,18 @@ export async function updateCard(userId, id, changes) {
 }
 
 /** Deletes the card. Its bills stay, unlinked (warrantyCardId becomes null). */
+/**
+ * Deletes the thing and everything about it: its bill (row and file on ImageKit),
+ * and, through the database, its repairs and reminders.
+ */
 export async function deleteCard(userId, id) {
-  const [deleted] = await db
-    .delete(warrantyCards)
-    .where(ownCard(userId, id))
-    .returning({ id: warrantyCards.id })
+  const cardBills = and(eq(bills.warrantyCardId, id), eq(bills.userId, userId))
+  // One transaction: the bill rows and the card go together, or neither does.
+  const [removedBills, [deleted]] = await db.batch([
+    db.delete(bills).where(cardBills).returning({ fileId: bills.fileId }),
+    db.delete(warrantyCards).where(ownCard(userId, id)).returning({ id: warrantyCards.id }),
+  ])
   if (!deleted) throw notFound()
+  // Files last, once the rows are gone. A failed file delete is logged, not thrown.
+  await Promise.all(removedBills.map((bill) => deleteFile(bill.fileId)))
 }

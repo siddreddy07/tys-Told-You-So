@@ -29,6 +29,16 @@ const listSchema = pagingSchema.extend({
   q: z.string().trim().max(120).optional(),
 })
 
+const searchSchema = z.object({
+  q: z.string().trim().min(1, "Type a name to search").max(120),
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+  // "true" for linking a bill: leaves out things that already have one.
+  withoutBill: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+})
+
 function handleError(res, where, error) {
   if (error.expected) return res.status(error.status).json({ error: error.message })
   console.error(`[cards.${where}]`, error)
@@ -48,6 +58,17 @@ export async function list(req, res) {
     res.json(await cardService.listCards(req.user.id, query.data))
   } catch (error) {
     return handleError(res, "list", error)
+  }
+}
+
+/** ?q=tv&limit=10&withoutBill=true → { cards: [{ id, name, brand, warrantyEnds }] }, matched by name. q is required. */
+export async function search(req, res) {
+  try {
+    const query = searchSchema.safeParse(req.query)
+    if (!query.success) return res.status(400).json({ error: query.error.issues[0].message })
+    res.json({ cards: await cardService.searchCards(req.user.id, query.data) })
+  } catch (error) {
+    return handleError(res, "search", error)
   }
 }
 
