@@ -4,11 +4,11 @@ import { useState } from "react"
 import { SparklesSticker } from "stick-it-up"
 
 import { DatePicker } from "@/components/date-picker"
+import { ProductPicker, type PickedProduct } from "@/components/product-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { addDays, addMonths, todayISO } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { useRemindersStore } from "@/store/use-reminders-store"
-import { useStuffStore } from "@/store/use-stuff-store"
 
 const quickDates = [
   { label: "In a week", date: () => addDays(todayISO(), 7) },
@@ -19,18 +19,17 @@ const quickDates = [
 /** "+ New reminder" button that opens a short drawer: what, when, for which item. */
 export function NewReminder() {
   const addReminder = useRemindersStore((s) => s.addReminder)
-  const products = useStuffStore((s) => s.products)
 
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
   const [due, setDue] = useState(addDays(todayISO(), 7))
-  const [productId, setProductId] = useState("")
+  const [product, setProduct] = useState<PickedProduct | null>(null)
   const [titleMissing, setTitleMissing] = useState(false)
 
   function reset() {
     setTitle("")
     setDue(addDays(todayISO(), 7))
-    setProductId("")
+    setProduct(null)
     setTitleMissing(false)
   }
 
@@ -42,7 +41,7 @@ export function NewReminder() {
     }
     addReminder({
       id: crypto.randomUUID(),
-      productId: productId || undefined,
+      productId: product?.id,
       title: title.trim(),
       kind: "service",
       due,
@@ -140,30 +139,22 @@ export function NewReminder() {
               </div>
             </div>
 
-            {products.length > 0 && (
-              <div>
-                <label
-                  htmlFor="rem-product"
-                  className="mb-1.5 block font-extrabold"
-                >
-                  For{" "}
-                  <span className="font-normal text-ink-soft">(optional)</span>
-                </label>
-                <select
-                  id="rem-product"
-                  value={productId}
-                  onChange={(e) => setProductId(e.target.value)}
-                  className="h-12 w-full rounded-2xl border-2 border-line bg-white px-3 font-bold outline-none focus:border-ink"
-                >
-                  <option value="">Nothing in particular</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div>
+              <label
+                htmlFor="rem-product"
+                className="mb-1.5 block font-extrabold"
+              >
+                For{" "}
+                <span className="font-normal text-ink-soft">(optional)</span>
+              </label>
+              <ProductPicker
+                id="rem-product"
+                showWarranty
+                value={product}
+                onChange={setProduct}
+                noneLabel="Nothing in particular"
+              />
+            </div>
 
             <button
               type="submit"

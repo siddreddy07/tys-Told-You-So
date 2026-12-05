@@ -1,24 +1,13 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CoffeeSticker } from "stick-it-up"
 
+import { ProductPicker, type PickedProduct } from "@/components/product-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { todayISO } from "@/lib/dates"
-import { cn } from "@/lib/utils"
-import {
-  useDocumentsStore,
-  type Doc,
-  type DocType,
-} from "@/store/use-documents-store"
+import { useDocumentsStore, type Doc } from "@/store/use-documents-store"
 import { useStuffStore } from "@/store/use-stuff-store"
-
-const docTypes: DocType[] = [
-  "Invoice",
-  "Warranty card",
-  "Manual",
-  "Service bill",
-]
 
 /**
  * One drawer for a document: a new file (save it) or an existing one (open, relink, retype).
@@ -38,27 +27,28 @@ export function DocDrawer({
   const updateDocument = useDocumentsStore((s) => s.updateDocument)
 
   const open = Boolean(file || doc)
-  const [type, setType] = useState<DocType>("Invoice")
-  const [productId, setProductId] = useState("")
+  const [product, setProduct] = useState<PickedProduct | null>(null)
 
-  // Load the chosen document's current values each time the drawer opens.
-  useEffect(() => {
-    setType(doc?.type ?? "Invoice")
-    setProductId(doc?.productId ?? "")
-  }, [doc, file])
+  // Each time a new file or document is opened, start from its linked thing (or none).
+  const [openedFor, setOpenedFor] = useState<File | Doc>()
+  if ((file ?? doc) !== openedFor) {
+    setOpenedFor(file ?? doc)
+    const linked = products.find((p) => p.id === doc?.productId)
+    setProduct(linked ? { id: linked.id, name: linked.name } : null)
+  }
 
   function save() {
     if (file) {
       addDocument({
         id: crypto.randomUUID(),
         name: file.name,
-        type,
-        productId: productId || undefined,
+        type: "Invoice", // only bills for now
+        productId: product?.id,
         addedOn: todayISO(),
         url: URL.createObjectURL(file),
       })
     } else if (doc) {
-      updateDocument(doc.id, { type, productId: productId || undefined })
+      updateDocument(doc.id, { productId: product?.id })
     }
     onClose()
   }
@@ -95,24 +85,13 @@ export function DocDrawer({
 
           <div>
             <p className="mb-1.5 font-extrabold">What is it?</p>
-            <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 md:-mx-6 md:px-6">
-              {docTypes.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setType(t)}
-                  aria-pressed={type === t}
-                  className={cn(
-                    "h-10 shrink-0 rounded-full border-2 px-4 text-sm font-bold whitespace-nowrap active:scale-95",
-                    type === t
-                      ? "border-ink bg-ink text-white"
-                      : "border-line bg-white hover:bg-paper-dark"
-                  )}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            {/* Only bills for now, so it's chosen for them. */}
+            <span
+              aria-pressed="true"
+              className="inline-flex h-10 items-center rounded-full border-2 border-ink bg-ink px-4 text-sm font-bold text-white"
+            >
+              Bill
+            </span>
           </div>
 
           <div>
@@ -122,19 +101,12 @@ export function DocDrawer({
             >
               For which thing?
             </label>
-            <select
+            <ProductPicker
               id="doc-product"
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className="h-12 w-full rounded-2xl border-2 border-line bg-white px-3 font-bold outline-none focus:border-ink"
-            >
-              <option value="">Not linked yet</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              forBill
+              value={product}
+              onChange={setProduct}
+            />
           </div>
 
           <button
