@@ -12,7 +12,7 @@ export function Welcome() {
   return (
     <section className="mx-auto max-w-xl">
       <CatSays>
-        <h1 className="font-display text-[1.7rem] leading-none font-extrabold whitespace-nowrap sm:text-3xl md:text-4xl">
+        <h1 className="font-display text-sm leading-none font-extrabold whitespace-nowrap sm:text-3xl md:text-4xl">
           Hi <UserName suffix="!" editable />
         </h1>
         <p className="mt-1.5 text-ink-soft md:text-lg">

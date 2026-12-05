@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { motion, MotionConfig } from "motion/react"
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import { CherrySticker, CoffeeSticker, SparklesSticker } from "stick-it-up"
@@ -47,29 +48,44 @@ export function Navbar() {
           </span>
         </Link>
 
-        <ul className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:static lg:flex lg:flex-1 lg:justify-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0">
-          {links.map(({ label, href, Sticker }) => {
-            const active =
-              href === "/" ? pathname === "/" : pathname.startsWith(href)
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex flex-col items-center gap-0.5 rounded-2xl py-1 text-xs font-bold transition-colors lg:h-12 lg:flex-row lg:gap-2 lg:rounded-full lg:pr-4 lg:pl-2 lg:text-[0.95rem]",
-                    active
-                      ? "bg-butter-soft text-ink"
-                      : "text-ink-soft hover:bg-paper-dark hover:text-ink"
-                  )}
-                >
-                  <Sticker size={28} className="sticker-wiggle" />
-                  {label}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <MotionConfig reducedMotion="user">
+          <ul className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:static lg:flex lg:flex-1 lg:justify-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0">
+            {links.map(({ label, href, Sticker }) => {
+              const active =
+                href === "/" ? pathname === "/" : pathname.startsWith(href)
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative isolate flex flex-col items-center gap-0.5 rounded-2xl py-1 text-xs font-bold transition-colors duration-300 lg:h-12 lg:flex-row lg:gap-2 lg:rounded-full lg:pr-4 lg:pl-2 lg:text-[0.95rem]",
+                      active
+                        ? "text-ink"
+                        : "text-ink-soft hover:bg-paper-dark hover:text-ink"
+                    )}
+                  >
+                    {/* One yellow pill that glides to whichever tab is open. */}
+                    {active && (
+                      <motion.span
+                        layoutId="nav-pill"
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-10 rounded-2xl bg-butter-soft lg:rounded-full"
+                        transition={{
+                          type: "spring",
+                          bounce: 0.2,
+                          duration: 0.45,
+                        }}
+                      />
+                    )}
+                    <Sticker size={28} className="sticker-wiggle" />
+                    {label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </MotionConfig>
 
         <button
           type="button"

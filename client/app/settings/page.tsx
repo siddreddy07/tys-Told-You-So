@@ -146,7 +146,7 @@ export default function SettingsPage() {
                 onClick={() => setNudgeDays(d)}
                 aria-pressed={nudgeDays === d}
                 className={cn(
-                  "h-10 rounded-full border-2 text-sm font-bold active:scale-95",
+                  "h-10 rounded-full text-xs border-2 sm:text-sm font-bold active:scale-95",
                   nudgeDays === d
                     ? "border-ink bg-ink text-white"
                     : "border-line hover:bg-paper-dark"

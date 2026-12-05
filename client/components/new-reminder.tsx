@@ -59,7 +59,7 @@ export function NewReminder() {
         onClick={() => setOpen(true)}
         className="h-10 shrink-0 rounded-full bg-ink px-4 text-sm font-bold text-white transition-transform active:scale-95"
       >
-        + New reminder
+        + reminder
       </button>
 
       <Drawer
