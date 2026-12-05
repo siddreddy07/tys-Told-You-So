@@ -1,5 +1,6 @@
 "use client"
 
+import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -36,6 +37,7 @@ export function EditProduct({
   const [bought, setBought] = useState(product.purchaseDate ?? "")
   const [warrantyEnds, setWarrantyEnds] = useState(product.warrantyEnds ?? "")
   const [nameMissing, setNameMissing] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   async function save(event: React.FormEvent) {
     event.preventDefault()
@@ -43,6 +45,7 @@ export function EditProduct({
       setNameMissing(true)
       return
     }
+    setSaving(true)
     try {
       await updateProduct(product.id, {
         name: name.trim(),
@@ -54,9 +57,11 @@ export function EditProduct({
         warrantyEnds: warrantyEnds || undefined,
       })
     } catch (error) {
-      toast.error((error as Error).message)
+      toast.error(`Couldn’t save. ${(error as Error).message}`)
+      setSaving(false)
       return
     }
+    toast.success("Changes saved")
 
     // Keep the "warranty ends" reminder in step with the new date.
     if (warrantyEnds !== (product.warrantyEnds ?? "")) {
@@ -82,108 +87,124 @@ export function EditProduct({
   return (
     <form
       onSubmit={save}
-      className="space-y-3 rounded-3xl border border-line bg-white p-4 shadow-[var(--shadow-card)]"
+      aria-busy={saving}
+      className="rounded-3xl border border-line bg-white p-4 shadow-[var(--shadow-card)]"
     >
-      <div>
-        <label htmlFor="edit-name" className="mb-2 block font-extrabold">
-          Name
-        </label>
-        <input
-          id="edit-name"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value)
-            setNameMissing(false)
-          }}
-          aria-invalid={nameMissing}
-          className={inputClass + " aria-[invalid=true]:border-[#e5484d]"}
-        />
-        {nameMissing && (
-          <p className="mt-1.5 text-sm font-bold text-[#b42330]">
-            It needs a name.
-          </p>
-        )}
-      </div>
+      {/* While saving, every field and button is locked (fieldset disables them all). */}
+      <fieldset
+        disabled={saving}
+        className="space-y-3 transition-opacity disabled:opacity-60"
+      >
+        <div>
+          <label htmlFor="edit-name" className="mb-2 block font-extrabold">
+            Name
+          </label>
+          <input
+            id="edit-name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value)
+              setNameMissing(false)
+            }}
+            aria-invalid={nameMissing}
+            className={inputClass + " aria-[invalid=true]:border-[#e5484d]"}
+          />
+          {nameMissing && (
+            <p className="mt-1.5 text-sm font-bold text-[#b42330]">
+              It needs a name.
+            </p>
+          )}
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="edit-brand" className="mb-2 block font-extrabold">
-            Brand
-          </label>
-          <input
-            id="edit-brand"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="edit-seller" className="mb-2 block font-extrabold">
-            Bought from
-          </label>
-          <input
-            id="edit-seller"
-            value={seller}
-            onChange={(e) => setSeller(e.target.value)}
-            placeholder="Amazon, Croma…"
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="edit-price" className="mb-2 block font-extrabold">
-            Price
-          </label>
-          <div className="flex gap-2">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="edit-brand" className="mb-2 block font-extrabold">
+              Brand
+            </label>
             <input
-              id="edit-price"
-              inputMode="numeric"
-              value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder="0"
+              id="edit-brand"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
               className={inputClass}
             />
-            <CurrencySelect value={currency} onChange={setCurrency} />
           </div>
-        </div>
-        <div>
-          <p className="mb-2 font-extrabold">Bought on</p>
-          <div className="flex">
-            <DatePicker value={bought} onChange={setBought} label="Bought on" />
-          </div>
-        </div>
-        <div className="sm:col-span-2">
-          <p className="mb-2 font-extrabold">Warranty ends</p>
-          <div className="flex gap-2">
-            <DatePicker
-              value={warrantyEnds}
-              onChange={setWarrantyEnds}
-              range="any"
-              label="Warranty ends"
+          <div>
+            <label htmlFor="edit-seller" className="mb-2 block font-extrabold">
+              Bought from
+            </label>
+            <input
+              id="edit-seller"
+              value={seller}
+              onChange={(e) => setSeller(e.target.value)}
+              placeholder="Amazon, Croma…"
+              className={inputClass}
             />
-            {warrantyEnds && (
-              <button
-                type="button"
-                onClick={() => setWarrantyEnds("")}
-                className="h-12 shrink-0 rounded-full border-2 border-line px-4 text-sm font-bold hover:bg-paper-dark"
-              >
-                No warranty
-              </button>
-            )}
+          </div>
+          <div>
+            <label htmlFor="edit-price" className="mb-2 block font-extrabold">
+              Price
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="edit-price"
+                inputMode="numeric"
+                value={price}
+                onChange={(e) =>
+                  setPrice(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                placeholder="0"
+                className={inputClass}
+              />
+              <CurrencySelect value={currency} onChange={setCurrency} />
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 font-extrabold">Bought on</p>
+            <div className="flex">
+              <DatePicker
+                value={bought}
+                onChange={setBought}
+                label="Bought on"
+              />
+            </div>
+          </div>
+          <div className="sm:col-span-2">
+            <p className="mb-2 font-extrabold">Warranty ends</p>
+            <div className="flex gap-2">
+              <DatePicker
+                value={warrantyEnds}
+                onChange={setWarrantyEnds}
+                range="any"
+                label="Warranty ends"
+              />
+              {warrantyEnds && (
+                <button
+                  type="button"
+                  onClick={() => setWarrantyEnds("")}
+                  className="h-12 shrink-0 rounded-full border-2 border-line px-4 text-sm font-bold hover:bg-paper-dark"
+                >
+                  No warranty
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </fieldset>
 
-      <div className="flex gap-2 pt-1">
+      <div className="mt-4 flex gap-2">
         <button
           type="submit"
-          className="h-12 flex-1 rounded-full bg-ink font-bold text-white active:scale-95"
+          disabled={saving}
+          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink font-bold text-white transition-transform active:scale-95 disabled:active:scale-100"
         >
-          Save changes
+          {saving && <Loader2 className="size-5 animate-spin" />}
+          {saving ? "Saving…" : "Save changes"}
         </button>
         <button
           type="button"
           onClick={onDone}
-          className="h-12 rounded-full border-2 border-line px-5 font-bold hover:bg-paper-dark"
+          disabled={saving}
+          className="h-12 rounded-full border-2 border-line px-5 font-bold hover:bg-paper-dark disabled:opacity-50 disabled:hover:bg-transparent"
         >
           Cancel
         </button>

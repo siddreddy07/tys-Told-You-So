@@ -21,7 +21,6 @@ import { useAddDrawer } from "@/store/use-add-drawer"
 import { useAuthStore } from "@/store/use-auth-store"
 import { useDocumentsStore } from "@/store/use-documents-store"
 import { useRemindersStore } from "@/store/use-reminders-store"
-import { IS_PRO } from "@/store/sample-data"
 import { useStuffStore, type Category } from "@/store/use-stuff-store"
 
 const categories: Category[] = [
@@ -82,6 +81,9 @@ const primaryButton =
   "flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-ink px-6 text-base font-bold text-white transition-transform hover:-translate-y-0.5 active:scale-95"
 
 /** "Add a thing" opens over whatever page you're on, from any + Add button. */
+/** Pro unlocks "Upload the bill" (AI fills the form in). Off until plans exist on the server. */
+const IS_PRO = false
+
 export function AddDrawer() {
   const { open, setOpen } = useAddDrawer()
   const addProduct = useStuffStore((s) => s.addProduct)
