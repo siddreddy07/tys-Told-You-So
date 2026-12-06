@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, ChevronDown, Loader2, Search } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   Popover,
@@ -57,20 +57,30 @@ export function ProductPicker({
   const [results, setResults] = useState<PickedProduct[]>()
   const [searchedFor, setSearchedFor] = useState<string>() // the query the results are for
   const [failed, setFailed] = useState(false)
+  // Answers already fetched while this picker is open, so typing back over the same words asks nothing.
+  const answers = useRef(new Map<string, PickedProduct[]>())
   const typed = query.trim()
   const loading = !failed && typed !== "" && searchedFor !== typed
 
   // Search as they type, a moment after they stop. Nothing is asked for until they type.
   useEffect(() => {
     if (!open || !typed) return
+    const q = typed
+    const known = answers.current.get(q.toLowerCase())
+    if (known) {
+      setResults(known)
+      setSearchedFor(q)
+      setFailed(false)
+      return
+    }
     let current = true
     const timer = setTimeout(() => {
-      const q = typed
       api<{ cards: PickedProduct[] }>(
         `/warranty-cards/search?q=${encodeURIComponent(q)}${forBill ? "&withoutBill=true" : ""}`
       )
         .then((data) => {
           if (!current) return
+          answers.current.set(q.toLowerCase(), data.cards)
           setResults(data.cards)
           setSearchedFor(q)
           setFailed(false)
@@ -91,6 +101,7 @@ export function ProductPicker({
   function openChange(next: boolean) {
     setOpen(next)
     if (!next) {
+      answers.current.clear() // the list of things may change before it's opened again
       setQuery("")
       setResults(undefined)
       setSearchedFor(undefined)

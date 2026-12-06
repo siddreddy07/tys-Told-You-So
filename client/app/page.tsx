@@ -4,13 +4,14 @@ import { Skeleton } from "boneyard-js/react"
 import Link from "next/link"
 
 import { Footer } from "@/components/footer"
+import { HomeStats } from "@/components/home-stats"
 import { EmptyState } from "@/components/empty-state"
 import { ListCard } from "@/components/list-card"
 import { ProductRow } from "@/components/product-row"
 import { ReminderRow } from "@/components/reminder-row"
 import { Welcome } from "@/components/welcome"
 import { warrantyStatus } from "@/lib/dates"
-import { useDataLoading } from "@/lib/use-data-loading"
+import { useDataLoading, useEnsureLoaded } from "@/lib/use-data-loading"
 import { useRemindersStore, type Reminder } from "@/store/use-reminders-store"
 import { useStuffStore, type Product } from "@/store/use-stuff-store"
 import { UserName } from "@/components/user-name"
@@ -43,6 +44,7 @@ export default function HomePage() {
   const products = useStuffStore((s) => s.products)
   const reminders = useRemindersStore((s) => s.reminders)
   const loading = useDataLoading()
+  useEnsureLoaded({ reminders: true })
 
   return (
     <>
@@ -57,6 +59,8 @@ export default function HomePage() {
           <Dashboard products={products} reminders={reminders} />
         )}
       </Skeleton>
+      {/* For people who haven't signed up: a few totals, right above the footer. */}
+      <HomeStats />
       <Footer />
     </>
   )

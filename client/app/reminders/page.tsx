@@ -9,6 +9,7 @@ import { NewReminder } from "@/components/new-reminder"
 import { PageHeading } from "@/components/page-heading"
 import { ReminderRow } from "@/components/reminder-row"
 import { daysUntil } from "@/lib/dates"
+import { useEnsureLoaded } from "@/lib/use-data-loading"
 import { cn } from "@/lib/utils"
 import { useAddDrawer } from "@/store/use-add-drawer"
 import { useAuthStore } from "@/store/use-auth-store"
@@ -70,6 +71,7 @@ export default function RemindersPage() {
     authStatus === "loading" ||
     (authStatus === "signed-in" && status !== "ready")
 
+  useEnsureLoaded({ reminders: true, stuff: true })
   const hasStuff = useStuffStore((s) => s.products.length > 0)
   const setAddOpen = useAddDrawer((s) => s.setOpen)
   const open = reminders
