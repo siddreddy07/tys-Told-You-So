@@ -15,6 +15,7 @@ import { dataRoutes } from "./routes/data.routes.js"
 import { devRoutes } from "./routes/dev.routes.js"
 import { reminderRoutes } from "./routes/reminder.routes.js"
 import { repairRoutes } from "./routes/repair.routes.js"
+import { statsRoutes } from "./routes/stats.routes.js"
 import { testimonialRoutes } from "./routes/testimonial.routes.js"
 import { uploadRoutes } from "./routes/upload.routes.js"
 import { warrantyCardRoutes } from "./routes/warranty-card.routes.js"
@@ -45,6 +46,7 @@ app.use("/billing", billingRoutes)
 app.use("/data", dataRoutes)
 app.use("/reminders", reminderRoutes)
 app.use("/repairs", repairRoutes)
+app.use("/stats", statsRoutes)
 app.use("/testimonials", testimonialRoutes)
 app.use("/uploads", uploadRoutes)
 // Email previews, e.g. http://localhost:4000/dev/emails/pro. Never on the live server.

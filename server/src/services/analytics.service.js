@@ -1,4 +1,5 @@
 import { sql } from "../config/db.js"
+import { cached, DAY } from "../lib/cache.js"
 
 /*
  * The few numbers the admin dashboard shows. Only counts: no one's name, email, things or
@@ -96,4 +97,26 @@ export async function getAnalytics(days) {
     ],
     warrantyStatus: statusRow[0],
   }
+}
+
+/**
+ * The four numbers shown to visitors on the home page. Counts only, and the same for everyone,
+ * so they're cached for 7 days and worked out only when nobody has asked for a week.
+ */
+export function getHomeStats() {
+  return cached("stats:home", 7 * DAY, loadHomeStats)
+}
+
+async function loadHomeStats() {
+  const [row] = await sql`select
+    (select count(*) from neon_auth."user")::int as people,
+    (select count(distinct user_id) from (
+      select user_id, created_at from warranty_cards
+      union all select user_id, created_at from bills
+      union all select user_id, created_at from repairs
+      union all select user_id, created_at from reminders
+    ) a where created_at > now() - interval '7 days')::int as active,
+    (select count(*) from warranty_cards)::int as things,
+    (select count(*) from reminders)::int as reminders`
+  return row
 }

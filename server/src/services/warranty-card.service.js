@@ -3,6 +3,7 @@ import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm"
 import { db } from "../config/db.js"
 import { bills, reminders, warrantyCards } from "../db/schema.js"
 import { cancelEmails, pendingEmails, scheduleReminderEmails } from "./email.service.js"
+import { cached, forgetStuff, keys, MINUTE } from "../lib/cache.js"
 import { currencyFor } from "./profile.service.js"
 import { deleteFile } from "./upload.service.js"
 
@@ -22,8 +23,12 @@ const statusWhere = {
   unknown: isNull(ends),
 }
 
-/** One page of the user's things, newest first, optionally by status and a search on name, brand or store. */
-export async function listCards(userId, { status, q, limit, offset }) {
+/** One page of the user's things, newest first, optionally by status and a search on name, brand or store. Cached 5 minutes. */
+export function listCards(userId, query) {
+  return cached(keys.stuff(userId), 5 * MINUTE, () => loadCards(userId, query), `list:${JSON.stringify(query)}`)
+}
+
+async function loadCards(userId, { status, q, limit, offset }) {
   const like = q ? `%${q}%` : null
   const where = and(
     eq(warrantyCards.userId, userId),
@@ -76,8 +81,12 @@ export async function searchCards(userId, { q, limit, withoutBill }) {
     .limit(limit)
 }
 
-/** How many things the user has, in all and by warranty status. */
-export async function countCards(userId) {
+/** How many things the user has, in all and by warranty status. Cached 5 minutes. */
+export function countCards(userId) {
+  return cached(keys.stuff(userId), 5 * MINUTE, () => loadCount(userId), "count")
+}
+
+async function loadCount(userId) {
   const [row] = await db
     .select({
       all: count(),
@@ -126,6 +135,7 @@ export async function createCard(userId, card) {
     .values({ ...card, userId, currency: await currencyFor(userId, card.currency) })
     .returning()
   await syncWarrantyReminder(created)
+  await forgetStuff(userId)
   return created
 }
 
@@ -138,6 +148,7 @@ export async function updateCard(userId, id, changes) {
     .returning()
   if (!updated) throw notFound()
   if ("warrantyEnds" in changes || "name" in changes) await syncWarrantyReminder(updated)
+  await forgetStuff(userId)
   return updated
 }
 
@@ -157,4 +168,5 @@ export async function deleteCard(userId, id) {
   if (!deleted) throw notFound()
   // Files last, once the rows are gone. A failed file delete is logged, not thrown.
   await Promise.all([...removedBills.map((bill) => deleteFile(bill.fileId)), cancelEmails(pending)])
+  await forgetStuff(userId)
 }

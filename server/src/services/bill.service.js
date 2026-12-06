@@ -2,6 +2,7 @@ import { and, count, desc, eq, getTableColumns, ilike, isNotNull, isNull, or } f
 
 import { db } from "../config/db.js"
 import { bills, warrantyCards } from "../db/schema.js"
+import { cached, forgetDocs, keys, MINUTE } from "../lib/cache.js"
 import { deleteFile, verifyBillFile } from "./upload.service.js"
 import { getCard } from "./warranty-card.service.js"
 
@@ -32,8 +33,13 @@ function isDuplicateCard(error) {
 /**
  * One page of the user's bills, newest first, each with its thing's name (null if unlinked).
  * q matches the file name or the thing's name; linked: "linked" or "unlinked" narrows it.
+ * Cached 5 minutes.
  */
-export async function listBills(userId, { q, linked, warrantyCardId, limit, offset }) {
+export function listBills(userId, query) {
+  return cached(keys.docs(userId), 5 * MINUTE, () => loadBills(userId, query), JSON.stringify(query))
+}
+
+async function loadBills(userId, { q, linked, warrantyCardId, limit, offset }) {
   // Escape LIKE's wildcards so "%" or "_" in the search are matched as typed.
   const like = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null
   const where = and(
@@ -79,6 +85,7 @@ export async function createBill(userId, { warrantyCardId, ...file }) {
       .insert(bills)
       .values({ ...file, userId, warrantyCardId: warrantyCardId ?? null })
       .returning()
+    await forgetDocs(userId)
     return created
   } catch (error) {
     await deleteFile(file.fileId)
@@ -98,6 +105,7 @@ export async function updateBill(userId, id, changes) {
       .set(changes)
       .where(ownBill(userId, id))
       .returning()
+    await forgetDocs(userId)
     return updated
   } catch (error) {
     if (isDuplicateCard(error)) throw expected(409, "This warranty card already has a bill")
@@ -113,4 +121,5 @@ export async function deleteBill(userId, id) {
     .returning({ fileId: bills.fileId })
   if (!deleted) throw expected(404, "Bill not found")
   await deleteFile(deleted.fileId)
+  await forgetDocs(userId)
 }

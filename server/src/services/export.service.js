@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { bills, reminders, repairs, warrantyCards } from "../db/schema.js"
+import { forgetStuff } from "../lib/cache.js"
 import { cancelEmails, pendingEmails } from "./email.service.js"
 import { getOrCreateProfile } from "./profile.service.js"
 import { deleteFile } from "./upload.service.js"
@@ -45,4 +46,5 @@ export async function deleteAllData(userId) {
   ])
   // Files last, once the rows are gone. A failed file delete is logged, not thrown.
   await Promise.all([...removedBills.map((bill) => deleteFile(bill.fileId)), cancelEmails(pending)])
+  await forgetStuff(userId)
 }

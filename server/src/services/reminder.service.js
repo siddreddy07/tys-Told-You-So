@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, ne, sql } from "drizzle-orm"
 
 import { db } from "../config/db.js"
 import { reminders } from "../db/schema.js"
+import { cached, DAY, forgetReminders, keys } from "../lib/cache.js"
 import {
   cancelEmails,
   pendingEmails,
@@ -72,8 +73,12 @@ function underLimit(userId, isPro, { reopening } = {}) {
 /** Matches one reminder, only if it belongs to this user. */
 const ownReminder = (userId, id) => and(eq(reminders.id, id), eq(reminders.userId, userId))
 
-/** One page of reminders, soonest first; optionally only done / not done, or for one thing. */
-export async function listReminders(userId, { done, warrantyCardId, limit, offset }) {
+/** One page of reminders, soonest first; optionally only done / not done, or for one thing. Cached for a day. */
+export function listReminders(userId, query) {
+  return cached(keys.reminders(userId), DAY, () => loadReminders(userId, query), JSON.stringify(query))
+}
+
+async function loadReminders(userId, { done, warrantyCardId, limit, offset }) {
   const where = and(
     eq(reminders.userId, userId),
     done === undefined ? undefined : eq(reminders.done, done),
@@ -114,6 +119,7 @@ export async function createReminder(userId, reminder) {
   ])
   if (rows.length === 0) throw expected(409, isPro ? LIMIT_REACHED.pro : LIMIT_REACHED.free)
   await scheduleReminderEmails(rows[0].id)
+  await forgetReminders(userId)
   return getReminder(userId, rows[0].id)
 }
 
@@ -140,6 +146,7 @@ export async function updateReminder(userId, id, changes) {
       ])
       if (reopened.length === 0) throw expected(409, LIMIT_REACHED.free)
       await rescheduleReminderEmails(id)
+      await forgetReminders(userId)
       return reopened[0]
     }
   }
@@ -151,6 +158,7 @@ export async function updateReminder(userId, id, changes) {
     .returning()
   if (!updated) throw notFound()
   if (changesEmails(changes)) await rescheduleReminderEmails(id)
+  await forgetReminders(userId)
   return updated
 }
 
@@ -163,4 +171,5 @@ export async function deleteReminder(userId, id) {
     .returning({ id: reminders.id })
   if (!deleted) throw notFound()
   await cancelEmails(pending)
+  await forgetReminders(userId)
 }
