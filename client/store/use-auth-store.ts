@@ -11,6 +11,8 @@ export type User = {
   avatarColor: string
   /** The user's own currency; null until they pick one in Settings. */
   currency: string | null
+  /** "admin" can open /admin. Set only in the database. */
+  userType: "user" | "admin"
 }
 
 type AuthState = {

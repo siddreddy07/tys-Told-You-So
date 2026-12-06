@@ -10,6 +10,7 @@ import { useState } from "react"
 import { CherrySticker, CoffeeSticker, SparklesSticker } from "stick-it-up"
 
 import { Footer } from "@/components/footer"
+import { Testimonials } from "@/components/testimonials"
 import { TysMark } from "@/components/tys-mark"
 import { cn } from "@/lib/utils"
 import { useAddDrawer } from "@/store/use-add-drawer"
@@ -277,6 +278,16 @@ export default function AboutPage() {
                 <span>₹0</span>
               </p>
             </Receipt>
+          </motion.div>
+        </Reveal>
+
+        {/* What people say. Full width, so the notes run edge to edge. */}
+        <Reveal className="mt-20 md:mt-28">
+          <div className="mx-auto max-w-3xl text-center">
+            <SectionTitle id="love">They got nagged. They’re glad.</SectionTitle>
+          </div>
+          <motion.div variants={fadeUp}>
+            <Testimonials />
           </motion.div>
         </Reveal>
 

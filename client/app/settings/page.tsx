@@ -2,7 +2,8 @@
 
 import { Skeleton } from "boneyard-js/react"
 import { Loader2 } from "lucide-react"
-import { useState } from "react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { Avatar } from "@/components/avatar"
@@ -47,6 +48,33 @@ export default function SettingsPage() {
       toast.error((error as Error).message)
     } finally {
       setLoggingOut(false)
+    }
+  }
+
+  // The one testimonial a person can leave. undefined = still checking, null = hasn't left one.
+  const [note, setNote] = useState<{ description: string } | null>()
+  const [noteDraft, setNoteDraft] = useState("")
+  const [sendingNote, setSendingNote] = useState(false)
+
+  useEffect(() => {
+    if (authStatus !== "signed-in") return
+    api<{ testimonial: { description: string } | null }>("/testimonials/mine")
+      .then((r) => setNote(r.testimonial))
+      .catch(() => setNote(undefined))
+  }, [authStatus])
+
+  async function sendNote() {
+    setSendingNote(true)
+    try {
+      const r = await api<{ testimonial: { description: string } }>("/testimonials", {
+        description: noteDraft,
+      })
+      setNote(r.testimonial)
+      toast.success("Thank you! It’s on the About page now.")
+    } catch (error) {
+      toast.error((error as Error).message)
+    } finally {
+      setSendingNote(false)
     }
   }
 
@@ -144,6 +172,16 @@ export default function SettingsPage() {
           )}
         </Skeleton>
 
+        {user?.userType === "admin" && (
+          <Link
+            href="/admin"
+            className={cn(card, "flex h-14 items-center justify-between font-bold hover:bg-paper-dark")}
+          >
+            Admin dashboard
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
+
         <div className={card}>
           <label
             htmlFor="settings-name"
@@ -188,6 +226,47 @@ export default function SettingsPage() {
               >
                 Save
               </button>
+            )}
+          </div>
+        )}
+
+        {authStatus === "signed-in" && note !== undefined && (
+          <div className={card}>
+            <p className="font-extrabold">Leave a note</p>
+            {note ? (
+              <>
+                <p className="mt-1 text-sm text-ink-soft">
+                  Thank you! This is on the About page. It can’t be changed.
+                </p>
+                <p className="mt-2 rounded-2xl bg-butter-soft p-3 text-sm">“{note.description}”</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-ink-soft">
+                  One note, shown on the About page with your first name. It can’t be changed after.
+                </p>
+                <textarea
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="What did TYS do for you?"
+                  aria-label="Your note"
+                  className="mt-2 w-full resize-none rounded-2xl border-2 border-line p-3 outline-none focus:border-ink"
+                />
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <span className="text-xs text-ink-soft">{noteDraft.length}/300</span>
+                  <button
+                    type="button"
+                    onClick={sendNote}
+                    disabled={sendingNote || !noteDraft.trim()}
+                    className="flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-sm font-bold text-white active:scale-95 disabled:opacity-60"
+                  >
+                    {sendingNote && <Loader2 className="size-4 animate-spin" />}
+                    Post my note
+                  </button>
+                </div>
+              </>
             )}
           </div>
         )}
