@@ -7,6 +7,7 @@ import { withAuthContext } from "./config/auth.js"
 import { sql } from "./config/db.js"
 import { startEmailSweep } from "./jobs/email-sweep.js"
 import { limits } from "./lib/rate-limit.js"
+import { adminRoutes } from "./routes/admin.routes.js"
 import { authRoutes } from "./routes/auth.routes.js"
 import { billRoutes } from "./routes/bill.routes.js"
 import { billingRoutes, billingWebhook } from "./routes/billing.routes.js"
@@ -36,6 +37,7 @@ app.use(limits.everything)
 app.use(express.json())
 app.use(withAuthContext)
 
+app.use("/admin", adminRoutes)
 app.use("/auth", authRoutes)
 app.use("/warranty-cards", warrantyCardRoutes)
 app.use("/bills", billRoutes)
@@ -66,6 +68,9 @@ app.use((_req, res) => res.status(404).json({ error: "Not found" }))
 app.use((error, _req, res, _next) => {
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({ error: "The request body isn't valid JSON" })
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ error: "That request is too big" })
   }
   console.error("[server]", error)
   res.status(500).json({ error: "Something went wrong. Try again." })

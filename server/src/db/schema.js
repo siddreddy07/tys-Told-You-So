@@ -28,6 +28,9 @@ export const profiles = pgTable("profiles", {
   avatarColor: text().notNull(),
   // The user's own currency (3-letter code). Null until they pick one in Settings.
   currency: text(),
+  // Everyone is a "user". An "admin" can open the admin dashboard. Set only here in the
+  // database / by the server, never from anything the app sends (sign-up writes "user").
+  userType: text({ enum: ["user", "admin"] }).notNull().default("user"),
   ...timestamps,
 })
 
@@ -117,7 +120,8 @@ export const testimonials = pgTable(
     description: text().notNull(),
     ...timestamps,
   },
-  (t) => [index().on(t.createdAt)]
+  // One note per person. (Rows with no owner, like the demo ones, can be many: NULLs don't clash.)
+  (t) => [index().on(t.createdAt), unique().on(t.userId)]
 )
 
 // Something to be reminded about: a warranty ending (made by the server) or the user's own.

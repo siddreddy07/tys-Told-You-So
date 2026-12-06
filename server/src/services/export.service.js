@@ -11,40 +11,22 @@ function clean({ userId: _userId, fileId: _fileId, ...rest }) {
   return rest
 }
 
-/**
- * Everything the user has, in one object: each thing with its bill, repairs and reminders
- * inside it, plus the bills and reminders that aren't tied to a thing. Never anyone else's.
- */
+/** Everything the user has, as plain lists (a bill, repair or reminder names its thing by warrantyCardId). */
 export async function exportAll(user) {
-  const [profile, cards, allBills, allRepairs, allReminders] = await Promise.all([
+  const [profile, things, allBills, allRepairs, allReminders] = await Promise.all([
     getOrCreateProfile(user.id),
     db.select().from(warrantyCards).where(eq(warrantyCards.userId, user.id)).orderBy(asc(warrantyCards.createdAt)),
     db.select().from(bills).where(eq(bills.userId, user.id)).orderBy(asc(bills.createdAt)),
     db.select().from(repairs).where(eq(repairs.userId, user.id)).orderBy(asc(repairs.createdAt)),
     db.select().from(reminders).where(eq(reminders.userId, user.id)).orderBy(asc(reminders.due)),
   ])
-
-  const things = cards.map((card) => {
-    const { warrantyCardId: _a, ...bill } = allBills.find((b) => b.warrantyCardId === card.id) ?? {}
-    return {
-      ...clean(card),
-      bill: bill.id ? clean(bill) : null,
-      repairs: allRepairs
-        .filter((r) => r.warrantyCardId === card.id)
-        .map(({ warrantyCardId: _b, ...r }) => clean(r)),
-      reminders: allReminders
-        .filter((r) => r.warrantyCardId === card.id)
-        .map(({ warrantyCardId: _c, ...r }) => clean(r)),
-    }
-  })
-
   return {
     exportedAt: new Date().toISOString(),
     account: { name: user.name, email: user.email, currency: profile.currency },
-    things,
-    // Bills not linked to a thing, and reminders about nothing in particular.
-    unlinkedBills: allBills.filter((b) => !b.warrantyCardId).map(clean),
-    otherReminders: allReminders.filter((r) => !r.warrantyCardId).map(clean),
+    things: things.map(clean),
+    bills: allBills.map(clean),
+    repairs: allRepairs.map(clean),
+    reminders: allReminders.map(clean),
   }
 }
 

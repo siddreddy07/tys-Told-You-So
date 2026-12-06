@@ -10,7 +10,8 @@ export async function getOrCreateProfile(userId) {
   const avatarColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]
   const [created] = await db
     .insert(profiles)
-    .values({ userId, avatarColor })
+    // Always a plain "user" at sign-up, whatever the request said. Admins are set in the database.
+    .values({ userId, avatarColor, userType: "user" })
     .onConflictDoNothing()
     .returning()
   if (created) return created
@@ -24,11 +25,11 @@ export async function getOrCreateProfile(userId) {
  * until picked) and their plan (isPro, proUntil, proCancelled), worked out from their subscription.
  */
 export async function withProfile(user) {
-  const [{ avatarColor, currency }, plan] = await Promise.all([
+  const [{ avatarColor, currency, userType }, plan] = await Promise.all([
     getOrCreateProfile(user.id),
     getPlan(user.id),
   ])
-  return { ...user, avatarColor, currency, ...plan }
+  return { ...user, avatarColor, currency, userType, ...plan }
 }
 
 /** Changes what the user can change in their profile: for now, their currency. */
