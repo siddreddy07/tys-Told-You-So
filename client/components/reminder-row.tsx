@@ -120,14 +120,14 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
             onClick={() => run("done")}
             disabled={busy !== null}
             aria-label={`Mark done: ${reminder.title}`}
-            className={cn(iconButton, "bg-ink text-white")}
+            className={cn(iconButton, "bg-ink text-white max-sm:size-9 max-sm:justify-center max-sm:px-0")}
           >
             {busy === "done" ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
               <Check className="size-4" strokeWidth={3} />
             )}
-            Done
+            <span className="max-sm:hidden">Done</span>
           </button>
         </>
       )}

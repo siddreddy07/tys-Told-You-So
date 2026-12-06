@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Footer } from "@/components/footer"
 import { HomeStats } from "@/components/home-stats"
 import { EmptyState } from "@/components/empty-state"
+import { HomeCarousel } from "@/components/home-carousel"
 import { ListCard } from "@/components/list-card"
 import { ProductRow } from "@/components/product-row"
 import { ReminderRow } from "@/components/reminder-row"
@@ -76,11 +77,11 @@ function EndingSoon() {
       {loading ? (
         <RowsSkeleton />
       ) : (
-        <ListCard>
+        <HomeCarousel>
           {soon.map((p) => (
             <ProductRow key={p.id} product={p} />
           ))}
-        </ListCard>
+        </HomeCarousel>
       )}
     </section>
   )
@@ -97,7 +98,7 @@ function RowsSkeleton({ rows = 2 }: { rows?: number }) {
   )
 }
 
-/** Reminders: the next 3 open ones. A warranty reminder counts once it's within 2 weeks; your own, always. Loads only the reminders. */
+/** Reminders: the next 5 open ones, as a carousel. A warranty reminder counts once it's within 2 weeks; your own, always. Loads only the reminders. */
 function NeedsALook() {
   useEnsureLoaded({ reminders: true })
   const reminders = useRemindersStore((s) => s.reminders)
@@ -105,18 +106,18 @@ function NeedsALook() {
   const nextUp = reminders
     .filter((r) => !r.done && (r.kind === "service" || daysUntil(r.due) <= 14))
     .sort((a, b) => a.due.localeCompare(b.due))
-    .slice(0, 3)
+    .slice(0, 5)
   return (
     <section>
       <SectionTitle title="Needs a look" href="/reminders" link="All reminders" />
       {loading ? (
         <RowsSkeleton />
       ) : nextUp.length > 0 ? (
-        <ListCard>
+        <HomeCarousel>
           {nextUp.map((r) => (
             <ReminderRow key={r.id} reminder={r} />
           ))}
-        </ListCard>
+        </HomeCarousel>
       ) : (
         <EmptyState
           title="Nothing needs you right now"
