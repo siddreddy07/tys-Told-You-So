@@ -18,6 +18,7 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
   const toggleDone = useRemindersStore((s) => s.toggleDone)
   const togglePause = useRemindersStore((s) => s.togglePause)
   const soon = daysUntil(reminder.due) <= 7
+  const overdue = daysUntil(reminder.due) < 0 && !reminder.done && !reminder.paused
   // Which change is saving on the server, if any; the row is locked meanwhile.
   const [busy, setBusy] = useState<"done" | "pause" | null>(null)
 
@@ -61,11 +62,12 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
             <span
               className={cn(
                 "font-bold",
-                soon && !reminder.paused && "text-ink"
+                soon && !reminder.paused && "text-ink",
+                overdue && "text-[#b42330]"
               )}
             >
               {", "}
-              {reminder.paused ? "paused" : relativeDays(reminder.due)}
+              {reminder.paused ? "paused" : overdue ? `overdue, ${relativeDays(reminder.due)}` : relativeDays(reminder.due)}
             </span>
           )}
         </p>
