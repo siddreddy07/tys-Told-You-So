@@ -7,6 +7,7 @@ import { startEmailSweep } from "./jobs/email-sweep.js"
 import { authRoutes } from "./routes/auth.routes.js"
 import { billRoutes } from "./routes/bill.routes.js"
 import { billingRoutes, billingWebhook } from "./routes/billing.routes.js"
+import { dataRoutes } from "./routes/data.routes.js"
 import { devRoutes } from "./routes/dev.routes.js"
 import { reminderRoutes } from "./routes/reminder.routes.js"
 import { repairRoutes } from "./routes/repair.routes.js"
@@ -26,6 +27,7 @@ app.use("/auth", authRoutes)
 app.use("/warranty-cards", warrantyCardRoutes)
 app.use("/bills", billRoutes)
 app.use("/billing", billingRoutes)
+app.use("/data", dataRoutes)
 app.use("/reminders", reminderRoutes)
 app.use("/repairs", repairRoutes)
 app.use("/testimonials", testimonialRoutes)
