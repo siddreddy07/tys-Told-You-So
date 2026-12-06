@@ -18,15 +18,11 @@ import { useRemindersStore } from "@/store/use-reminders-store"
 import { useStuffStore } from "@/store/use-stuff-store"
 import { useUserStore } from "@/store/use-user-store"
 
-const nudgeOptions = [7, 15, 30, 60]
-
 const card = "rounded-3xl border border-line bg-white p-4"
 
 export default function SettingsPage() {
   const name = useUserStore((s) => s.name)
   const setName = useUserStore((s) => s.setName)
-  const nudgeDays = useUserStore((s) => s.nudgeDays)
-  const setNudgeDays = useUserStore((s) => s.setNudgeDays)
 
   const user = useAuthStore((s) => s.user)
   const authStatus = useAuthStore((s) => s.status)
@@ -195,28 +191,6 @@ export default function SettingsPage() {
             )}
           </div>
         )}
-
-        <div className={card}>
-          <p className="font-extrabold">Nudge me before a warranty ends</p>
-          <div className="mt-2 grid grid-cols-4 gap-2">
-            {nudgeOptions.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setNudgeDays(d)}
-                aria-pressed={nudgeDays === d}
-                className={cn(
-                  "h-10 rounded-full border-2 text-xs font-bold active:scale-95 sm:text-sm",
-                  nudgeDays === d
-                    ? "border-ink bg-ink text-white"
-                    : "border-line hover:bg-paper-dark"
-                )}
-              >
-                {d} days
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className={cn(card, "divide-y divide-line py-1")}>
           <button

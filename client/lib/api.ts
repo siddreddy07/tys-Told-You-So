@@ -1,4 +1,5 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
+// Same address as the app: next.config.ts passes /api/* on to the Express server.
+const API_URL = "/api"
 
 /**
  * Calls the Express server (server/). Throws the server's error message on failure.
@@ -10,8 +11,7 @@ export async function api<T>(
   method?: "PATCH" | "DELETE"
 ): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
-    // Send and receive the session cookies across ports.
-    credentials: "include",
+    credentials: "same-origin",
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers:
       body === undefined ? undefined : { "Content-Type": "application/json" },

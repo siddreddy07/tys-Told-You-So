@@ -4,8 +4,6 @@ import { persist } from "zustand/middleware"
 type UserState = {
   name: string // "" until the user types one
   setName: (name: string) => void
-  nudgeDays: number // how many days before a warranty ends to remind
-  setNudgeDays: (days: number) => void
 }
 
 export const ANONYMOUS = "Anonymous"
@@ -22,8 +20,6 @@ export const useUserStore = create<UserState>()(
         // An empty name means "forget me": remove it from localStorage too.
         if (!clean) useUserStore.persist.clearStorage()
       },
-      nudgeDays: 30,
-      setNudgeDays: (nudgeDays) => set({ nudgeDays }),
     }),
     { name: "tys-user", skipHydration: true }
   )
