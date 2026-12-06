@@ -16,8 +16,8 @@ export function Welcome() {
           Hi <UserName suffix="!" editable />
         </h1>
         <p className="mt-1.5 text-ink-soft md:text-lg">
-          Drop your bills here. I’ll nag you before a warranty dies, so you
-          never hear “sorry, it expired last week”.
+          Drop your bills here. Open the app and I’ll remind you before a
+          warranty dies, so you never hear “sorry, it expired last week”.
         </p>
       </CatSays>
 

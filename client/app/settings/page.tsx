@@ -17,6 +17,7 @@ import { useAuthStore } from "@/store/use-auth-store"
 import { useDocumentsStore } from "@/store/use-documents-store"
 import { useRemindersStore } from "@/store/use-reminders-store"
 import { useStuffStore } from "@/store/use-stuff-store"
+import { useTestimonialsStore, type Testimonial } from "@/store/use-testimonials-store"
 import { useUserStore } from "@/store/use-user-store"
 
 const card = "rounded-3xl border border-line bg-white p-4"
@@ -66,10 +67,11 @@ export default function SettingsPage() {
   async function sendNote() {
     setSendingNote(true)
     try {
-      const r = await api<{ testimonial: { description: string } }>("/testimonials", {
+      const r = await api<{ testimonial: Testimonial }>("/testimonials", {
         description: noteDraft,
       })
       setNote(r.testimonial)
+      useTestimonialsStore.getState().add(r.testimonial) // already there when About opens
       toast.success("Thank you! It’s on the About page now.")
     } catch (error) {
       toast.error((error as Error).message)

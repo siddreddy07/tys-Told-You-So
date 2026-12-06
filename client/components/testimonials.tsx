@@ -1,18 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 
 import { Marquee } from "@/components/ui/marquee"
 import { Skeleton } from "@/components/ui/skeleton"
-import { api } from "@/lib/api"
 import { cn } from "@/lib/utils"
-
-type Testimonial = {
-  id: string
-  name: string
-  avatarColor: string
-  description: string
-}
+import { useTestimonialsStore, type Testimonial } from "@/store/use-testimonials-store"
 
 /** One note stuck on the wall: a strip of tape, a little tilt, the words, who said them. */
 function Note({ t, index }: { t: Testimonial; index: number }) {
@@ -49,24 +42,22 @@ function Note({ t, index }: { t: Testimonial; index: number }) {
  * "No testimonials yet." shows when there are none. The server sends the 20 newest and the total.
  */
 export function Testimonials() {
-  // null while loading; [] when there are none or they couldn't be loaded.
-  const [items, setItems] = useState<Testimonial[] | null>(null)
-  const [total, setTotal] = useState(0)
+  const items = useTestimonialsStore((s) => s.testimonials)
+  const total = useTestimonialsStore((s) => s.total)
+  const status = useTestimonialsStore((s) => s.status)
+  const load = useTestimonialsStore((s) => s.load)
 
+  // Fetched once; going back to the page shows them straight away.
   useEffect(() => {
-    api<{ testimonials: Testimonial[]; total: number }>("/testimonials")
-      .then((r) => {
-        setItems(r.testimonials)
-        setTotal(r.total)
-      })
-      .catch(() => setItems([]))
-  }, [])
+    load()
+  }, [load])
 
-  if (items && items.length === 0) {
+  // Couldn't be loaded counts as none.
+  if (status === "error" || (status === "ready" && items.length === 0)) {
     return <p className="mt-6 text-center text-ink-soft">No testimonials yet.</p>
   }
 
-  if (!items) {
+  if (status !== "ready") {
     return (
       <div className="mt-4 flex gap-4 overflow-hidden px-2 py-4" aria-hidden="true">
         {Array.from({ length: 4 }, (_, i) => (

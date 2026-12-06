@@ -28,8 +28,8 @@ const features = [
   },
   {
     sticker: <SparklesSticker size={44} />,
-    title: "Nagged on time",
-    line: "A reminder before each warranty ends, plus your own for services and renewals.",
+    title: "Nagged in the app",
+    line: "Open TYS and see a reminder before each warranty ends, plus your own for services and renewals.",
   },
   {
     sticker: <TysMark size={44} />,
@@ -41,7 +41,7 @@ const features = [
 const faqs = [
   {
     q: "Is Free really free?",
-    a: "Yes, with no trial and no card. You get your list, your bills and a nudge before warranties end.",
+    a: "Yes, with no trial and no card. You get your list, your bills and a reminder in the app before warranties end.",
   },
   {
     q: "Where is my data?",
@@ -210,8 +210,8 @@ export default function AboutPage() {
             className="mx-auto mt-4 max-w-[46ch] text-lg text-ink-soft"
           >
             Told You So is a small app for the things you own: what you paid,
-            where the bill is and how long it’s covered. It nags you before a
-            warranty ends, while the repair is still free.
+            where the bill is and how long it’s covered. Open it and it reminds you
+            before a warranty ends, while the repair is still free.
           </motion.p>
           <motion.div
             variants={fadeUp}
