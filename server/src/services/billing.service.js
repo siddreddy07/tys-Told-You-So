@@ -4,6 +4,7 @@ import { db } from "../config/db.js"
 import { dodo, PRO_PRODUCT_ID } from "../config/dodo.js"
 import { APP_URL } from "../config/resend.js"
 import { billingEvents, subscriptions, users } from "../db/schema.js"
+import { forgetMe } from "../lib/cache.js"
 import { sendProEmail } from "./email.service.js"
 import { getPlan } from "./subscription.service.js"
 
@@ -119,6 +120,7 @@ async function applySubscription(sub, timestamp, knownUserId) {
     .insert(subscriptions)
     .values({ userId, ...row })
     .onConflictDoUpdate({ target: subscriptions.userId, set: row })
+  await forgetMe(userId)
   // Paid and running: the "You're Pro now" email (sent once per subscription).
   if (sub.status === "active") await sendProEmail(userId, sub.subscription_id)
 }
@@ -141,6 +143,7 @@ export async function cancelPro(userId) {
       .update(subscriptions)
       .set({ cancelAtPeriodEnd: true })
       .where(eq(subscriptions.userId, userId))
+    await forgetMe(userId)
   }
   return getPlan(userId)
 }

@@ -13,6 +13,7 @@ export const keys = {
   stuff: (userId) => `stuff:${userId}`,
   docs: (userId) => `docs:${userId}`,
   reminders: (userId) => `reminders:${userId}`,
+  me: (userId) => `me:${userId}`, // profile + plan, for GET /auth/me
 }
 
 /**
@@ -55,5 +56,7 @@ export const forgetStuff = (userId) =>
   forget(keys.stuff(userId), keys.docs(userId), keys.reminders(userId))
 /** A bill changed. */
 export const forgetDocs = (userId) => forget(keys.docs(userId))
+/** Their profile or plan changed (currency, a payment, a cancel). */
+export const forgetMe = (userId) => forget(keys.me(userId))
 /** A reminder changed. */
 export const forgetReminders = (userId) => forget(keys.reminders(userId))
