@@ -1,6 +1,5 @@
 "use client"
 
-import { Lock } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { CoffeeSticker } from "stick-it-up"
@@ -14,7 +13,6 @@ import { DatePicker } from "@/components/date-picker"
 import { api } from "@/lib/api"
 import { currencyOrGuess } from "@/lib/currencies"
 import { addMonths, daysUntil, formatDate, todayISO } from "@/lib/dates"
-import { readBill } from "@/lib/read-bill"
 import { checkBillFile, uploadFile } from "@/lib/upload-file"
 import { cn } from "@/lib/utils"
 import { useAddDrawer } from "@/store/use-add-drawer"
@@ -82,7 +80,6 @@ const primaryButton =
 
 /**
  * "Add a thing" opens over whatever page you're on, from any + Add button.
- * Pro (from the server's /auth/me) unlocks "Upload the bill": AI fills the form in.
  */
 export function AddDrawer() {
   const { open, setOpen } = useAddDrawer()
@@ -91,7 +88,6 @@ export function AddDrawer() {
 
   const fileInput = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>("choose")
-  const [showPro, setShowPro] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState("")
   const [months, setMonths] = useState<number | null>(null)
@@ -100,7 +96,6 @@ export function AddDrawer() {
   const [price, setPrice] = useState("")
   // Starts on the user's saved currency (else their location's); can be changed for this one thing.
   const userCurrency = currencyOrGuess(useAuthStore((s) => s.user?.currency))
-  const isPro = useAuthStore((s) => s.user?.isPro ?? false)
   const [currency, setCurrency] = useState<string>()
   const [showMore, setShowMore] = useState(false)
   const [nameMissing, setNameMissing] = useState(false)
@@ -115,7 +110,6 @@ export function AddDrawer() {
 
   function reset() {
     setStep("choose")
-    setShowPro(false)
     setFile(null)
     setName("")
     setMonths(null)
@@ -129,7 +123,7 @@ export function AddDrawer() {
     setSaved(null)
   }
 
-  async function onBillPicked(picked: File | undefined) {
+  function onBillPicked(picked: File | undefined) {
     if (!picked) return
     try {
       checkBillFile(picked)
@@ -138,11 +132,6 @@ export function AddDrawer() {
       return
     }
     setFile(picked)
-    // Fill in whatever the bill reading finds; leave the rest empty.
-    const found = await readBill(picked)
-    if (found.name) setName(found.name)
-    if (found.purchaseDate) setBought(found.purchaseDate)
-    if (found.warrantyMonths) setMonths(found.warrantyMonths)
     setStep("details")
   }
 
@@ -255,44 +244,8 @@ export function AddDrawer() {
 
               <button
                 type="button"
-                onClick={() =>
-                  isPro ? fileInput.current?.click() : setShowPro(true)
-                }
-                className="relative mt-4 flex w-full items-center gap-4 rounded-3xl border-2 border-ink bg-butter-soft p-5 text-left shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
-              >
-                {!isPro && (
-                  <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white">
-                    <Lock className="size-3" strokeWidth={3} />
-                    Pro
-                  </span>
-                )}
-                {/* Coffee cup = Documents, where the bill gets saved */}
-                <CoffeeSticker size={48} className="shrink-0" />
-                <span>
-                  <span className="block text-lg font-extrabold">
-                    Upload the bill
-                  </span>
-                  <span className="block text-sm text-ink-soft">
-                    Photo, screenshot or PDF. We fill in the details.
-                  </span>
-                </span>
-              </button>
-
-              {showPro && (
-                <p
-                  role="status"
-                  className="mt-3 rounded-2xl bg-pink-soft px-4 py-3 text-sm"
-                >
-                  <span className="font-extrabold">This one’s for Pro.</span>{" "}
-                  Snap the bill and AI fills in everything. Pro is coming soon;
-                  for now, type it in.
-                </p>
-              )}
-
-              <button
-                type="button"
                 onClick={() => setStep("details")}
-                className="mt-3 w-full rounded-3xl border-2 border-line bg-white p-5 text-left transition-colors hover:bg-paper-dark"
+                className="mt-4 w-full rounded-3xl border-2 border-line bg-white p-5 text-left transition-colors hover:bg-paper-dark"
               >
                 <span className="block text-lg font-extrabold">Type it in</span>
                 <span className="block text-sm text-ink-soft">

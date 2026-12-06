@@ -1,13 +1,11 @@
 "use client"
 
-import { Check } from "lucide-react"
 import {
   AnimatePresence,
   motion,
   MotionConfig,
   type Variants,
 } from "motion/react"
-import Link from "next/link"
 import { useState } from "react"
 import { CherrySticker, CoffeeSticker, SparklesSticker } from "stick-it-up"
 
@@ -39,54 +37,14 @@ const features = [
   },
 ]
 
-const plans = [
-  {
-    name: "Free",
-    price: "₹0",
-    per: "forever",
-    items: [
-      "Unlimited things",
-      "Type in the details yourself",
-      "25 bills and warranty cards",
-      "Reminders in the app",
-      "One email before each warranty ends",
-    ],
-    cta: null,
-  },
-  {
-    name: "Pro",
-    price: "₹99",
-    per: "a month, or ₹799 a year",
-    items: [
-      "Everything in Free",
-      "Snap a bill and AI fills everything in, 50 a month",
-      "1,000 bills and warranty cards",
-      "Emails for every reminder, services and renewals too",
-    ],
-    cta: "Coming soon",
-  },
-]
-
 const faqs = [
   {
     q: "Is Free really free?",
-    a: "Yes, with no trial and no card. Free covers everything most people need: your list, your bills and a nudge before warranties end.",
-  },
-  {
-    q: "What does the AI in Pro do?",
-    a: "You upload one photo or PDF of a bill. It reads the product, store, price, purchase date and warranty, and fills them in. You just check and save.",
-  },
-  {
-    q: "Why are there limits?",
-    a: "Every bill the AI reads and every email we send costs us real money. Keeping those small is how Free stays free.",
-  },
-  {
-    q: "What if I use up my 50 AI reads?",
-    a: "You can still add things by typing. Your reads refill on the 1st of every month.",
+    a: "Yes, with no trial and no card. You get your list, your bills and a nudge before warranties end.",
   },
   {
     q: "Where is my data?",
-    a: "For now, only on this device. Once accounts arrive, it moves to your private account, so a lost phone doesn’t take your bills with it.",
+    a: "In your private account, so a lost phone doesn’t take your bills with it. Only you can see it.",
   },
   {
     q: "Can I take my data with me?",
@@ -266,14 +224,6 @@ export default function AboutPage() {
             >
               + Add your first thing
             </motion.button>
-            <motion.div {...lift}>
-              <Link
-                href="#pricing"
-                className="block h-12 rounded-full border-2 border-ink bg-white px-6 leading-[2.75rem] font-bold transition-colors hover:bg-butter-soft"
-              >
-                See pricing
-              </Link>
-            </motion.div>
           </motion.div>
         </motion.section>
 
@@ -330,85 +280,6 @@ export default function AboutPage() {
           </motion.div>
         </Reveal>
 
-        {/* Pricing */}
-        <Reveal className="mx-auto mt-20 max-w-4xl md:mt-28">
-          <div className="text-center">
-            <SectionTitle id="pricing">
-              Free does the job. Pro does it for you.
-            </SectionTitle>
-            <motion.p
-              variants={fadeUp}
-              className="mx-auto mt-3 max-w-[44ch] text-lg text-ink-soft"
-            >
-              Pro is for people who’d rather snap a photo than type.
-            </motion.p>
-          </div>
-          <motion.div
-            variants={stagger}
-            className="mt-10 grid items-start gap-6 md:grid-cols-2"
-          >
-            {plans.map((p) => {
-              const pro = p.name === "Pro"
-              return (
-                <motion.div
-                  key={p.name}
-                  variants={fadeUp}
-                  whileHover={{ y: -6 }}
-                  transition={spring}
-                >
-                  <Receipt className={cn(pro && "bg-butter-soft")}>
-                    <div className="flex items-baseline justify-between">
-                      <p className="font-display text-2xl font-extrabold">
-                        {p.name}
-                      </p>
-                      {pro && (
-                        <span className="rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">
-                          Most helpful
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-3">
-                      <span className="font-display text-5xl font-extrabold">
-                        {p.price}
-                      </span>{" "}
-                      <span className="text-ink-soft">{p.per}</span>
-                    </p>
-                    <ul className="mt-5 space-y-2.5 border-t-2 border-dashed border-ink/15 pt-5">
-                      {p.items.map((item) => (
-                        <li key={item} className="flex gap-2.5">
-                          <Check
-                            className="mt-1 size-4 shrink-0"
-                            strokeWidth={3}
-                          />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                    {p.cta ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="mt-6 h-12 w-full rounded-full bg-ink font-bold text-white opacity-60"
-                      >
-                        {p.cta}
-                      </button>
-                    ) : (
-                      <motion.button
-                        type="button"
-                        onClick={() => setAddOpen(true)}
-                        whileTap={{ scale: 0.96 }}
-                        className="mt-6 h-12 w-full rounded-full border-2 border-ink font-bold transition-colors hover:bg-paper-dark"
-                      >
-                        Start for free
-                      </motion.button>
-                    )}
-                  </Receipt>
-                </motion.div>
-              )
-            })}
-          </motion.div>
-        </Reveal>
-
         {/* FAQ */}
         <Reveal className="mx-auto mt-20 max-w-3xl md:mt-28">
           <SectionTitle id="faq">Questions people ask</SectionTitle>
@@ -431,6 +302,11 @@ export default function AboutPage() {
           <motion.div variants={fadeUp} className="mt-5 flex flex-wrap gap-3">
             {[
               {
+                sticker: <CoffeeSticker size={28} />,
+                label: "Buy me a coffee",
+                href: "https://buymeacoffee.com/siddharthreddy",
+              },
+              {
                 logo: "/logos/github.svg",
                 label: "siddreddy07",
                 href: "https://github.com/siddreddy07",
@@ -449,8 +325,10 @@ export default function AboutPage() {
                 {...lift}
                 className="flex h-12 items-center gap-2.5 rounded-full border-2 border-line bg-white pr-5 pl-3 font-bold transition-colors hover:border-ink"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.logo} alt="" width={24} height={24} />
+                {p.sticker ?? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.logo} alt="" width={24} height={24} />
+                )}
                 {p.label}
               </motion.a>
             ))}

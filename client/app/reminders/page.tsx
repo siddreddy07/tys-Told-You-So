@@ -19,20 +19,11 @@ import {
 } from "@/store/use-reminders-store"
 import { useStuffStore } from "@/store/use-stuff-store"
 
-/** What the plan allows and how much is used: Free one at a time, Pro 5 new a month. */
-function PlanStrip({ reminders }: { reminders: Reminder[] }) {
-  const isPro = useAuthStore((s) => s.user?.isPro ?? false)
-  const { used, limit, full } = reminderUsage(reminders, isPro)
+/** How many of your own reminders are in use: one at a time. */
+function LimitStrip({ reminders }: { reminders: Reminder[] }) {
+  const { used, limit, full } = reminderUsage(reminders)
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-line bg-white/70 px-4 py-2.5 text-sm">
-      <span
-        className={cn(
-          "rounded-full px-2.5 py-0.5 text-xs font-extrabold",
-          isPro ? "bg-ink text-white" : "bg-butter-soft"
-        )}
-      >
-        {isPro ? "Pro" : "Free"}
-      </span>
       <span className="flex gap-1" aria-hidden>
         {Array.from({ length: limit }, (_, i) => (
           <span
@@ -45,11 +36,9 @@ function PlanStrip({ reminders }: { reminders: Reminder[] }) {
         ))}
       </span>
       <span className="font-bold">
-        {isPro
-          ? `${used} of ${limit} new reminders this month`
-          : full
-            ? "1 reminder in use. Mark it done to add another."
-            : "1 reminder at a time. You can add one."}
+        {full
+          ? "1 reminder in use. Mark it done to add another."
+          : "1 reminder at a time. You can add one."}
       </span>
       <span className="text-ink-soft">Warranty reminders are free.</span>
     </div>
@@ -102,7 +91,7 @@ export default function RemindersPage() {
           />
           <NewReminder />
         </div>
-        {!loading && <PlanStrip reminders={reminders} />}
+        {!loading && <LimitStrip reminders={reminders} />}
         {/* Bones captured from the real list (npx boneyard-js build). */}
         <Skeleton name="reminders-list" loading={loading}>
           {/* Nothing coming up: the cat says so, with the next thing to do. */}

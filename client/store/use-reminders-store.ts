@@ -10,7 +10,7 @@ export type Reminder = {
   due: string // YYYY-MM-DD
   done: boolean
   paused?: boolean // stays in the list, but no nudges until resumed
-  createdAt: string // when it was made, for Pro's "5 a month"
+  createdAt: string // when it was made
 }
 
 /** A reminder as the server sends it. */
@@ -116,17 +116,8 @@ export const useRemindersStore = create<RemindersState>((set, get) => ({
     })),
 }))
 
-/** Pro can make this many of their own reminders each calendar month; Free has one open at a time. */
-export const PRO_PER_MONTH = 5
-
-/** How much of the plan is used: Free counts open ones, Pro counts this month's new ones. */
-export function reminderUsage(reminders: Reminder[], isPro: boolean) {
-  const own = reminders.filter((r) => r.kind === "service")
-  if (isPro) {
-    const month = new Date().toISOString().slice(0, 7) // e.g. 2026-12
-    const used = own.filter((r) => r.createdAt.slice(0, 7) === month).length
-    return { used, limit: PRO_PER_MONTH, full: used >= PRO_PER_MONTH }
-  }
-  const openOne = own.find((r) => !r.done)
+/** One of your own reminders open at a time. (Pro's "5 new a month" is switched off; see FRONTEND.md.) */
+export function reminderUsage(reminders: Reminder[]) {
+  const openOne = reminders.find((r) => r.kind === "service" && !r.done)
   return { used: openOne ? 1 : 0, limit: 1, full: Boolean(openOne), openOne }
 }

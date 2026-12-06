@@ -2,7 +2,6 @@ import Link from "next/link"
 
 const links = [
   { label: "About TYS", href: "/about" },
-  { label: "Pricing", href: "/about#pricing" },
   { label: "About us", href: "/about#us" },
 ]
 
@@ -35,6 +34,16 @@ export function Footer() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <a
+                    href="https://buymeacoffee.com/siddharthreddy"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-white/30 decoration-2 underline-offset-4 transition-colors hover:decoration-butter-soft"
+                  >
+                    Buy me a coffee
+                  </a>
+                </li>
               </ul>
             </nav>
           </div>

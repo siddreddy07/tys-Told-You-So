@@ -10,9 +10,7 @@ import { ProductPicker, type PickedProduct } from "@/components/product-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { addDays, addMonths, formatDate, todayISO } from "@/lib/dates"
 import { cn } from "@/lib/utils"
-import { useAuthStore } from "@/store/use-auth-store"
 import {
-  PRO_PER_MONTH,
   reminderUsage,
   useRemindersStore,
 } from "@/store/use-reminders-store"
@@ -32,10 +30,9 @@ const quickDates = [
 /** "+ New reminder" button that opens a short drawer: what, when, for which item. */
 export function NewReminder({ label = "+ reminder" }: { label?: string }) {
   const addReminder = useRemindersStore((s) => s.addReminder)
-  const isPro = useAuthStore((s) => s.user?.isPro ?? false)
   const reminders = useRemindersStore((s) => s.reminders)
-  // Free: one open at a time. Pro: 5 new a month. The server checks again on Save.
-  const { full } = reminderUsage(reminders, isPro)
+  // One open at a time. The server checks again on Save.
+  const { full } = reminderUsage(reminders)
 
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
@@ -78,11 +75,7 @@ export function NewReminder({ label = "+ reminder" }: { label?: string }) {
         onClick={() => {
           // Said before they fill anything in.
           if (full) {
-            toast.info(
-              isPro
-                ? `You’ve made all ${PRO_PER_MONTH} reminders for this month. More next month.`
-                : "Free plan: one reminder at a time. Mark it done to add another."
-            )
+            toast.info("One reminder at a time. Mark it done to add another.")
             return
           }
           setOpen(true)
