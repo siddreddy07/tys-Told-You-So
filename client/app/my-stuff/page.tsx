@@ -1,7 +1,8 @@
 "use client"
 
 import { Skeleton } from "boneyard-js/react"
-import { useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { Suspense, useState } from "react"
 import { CherrySticker } from "stick-it-up"
 
 import { EmptyState } from "@/components/empty-state"
@@ -24,11 +25,22 @@ const filters: { label: string; value: "all" | WarrantyStatus }[] = [
 ]
 
 export default function MyStuffPage() {
+  // useSearchParams needs a Suspense boundary in a static build.
+  return (
+    <Suspense>
+      <MyStuff />
+    </Suspense>
+  )
+}
+
+function MyStuff() {
   const products = useStuffStore((s) => s.products)
   const loading = useDataLoading()
   const setAddOpen = useAddDrawer((s) => s.setOpen)
   const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState<"all" | WarrantyStatus>("all")
+  const [filter, setFilter] = useState<"all" | WarrantyStatus>(
+    useSearchParams().get("filter") === "soon" ? "soon" : "all" // the home page links here
+  )
 
   const q = query.trim().toLowerCase()
   const shown = products.filter(
