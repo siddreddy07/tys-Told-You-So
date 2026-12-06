@@ -2,6 +2,7 @@ import "./config/check-env.js"
 
 import cors from "cors"
 import express from "express"
+import helmet from "helmet"
 
 import { withAuthContext } from "./config/auth.js"
 import { sql } from "./config/db.js"
@@ -25,11 +26,7 @@ app.disable("x-powered-by")
 // Behind a host's proxy (Render, Railway, Fly…), so the real address and https come through.
 // TRUST_PROXY = how many proxies sit in front of this server (default 1).
 app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1))
-app.use((_req, res, next) => {
-  res.set("X-Content-Type-Options", "nosniff")
-  res.set("Referrer-Policy", "no-referrer")
-  next()
-})
+app.use(helmet({ referrerPolicy: { policy: "no-referrer" } })) // the usual security headers
 // The Next.js app. credentials: true lets the browser send and receive the session cookies.
 app.use(cors({ origin: process.env.CLIENT_URL ?? "http://localhost:3000", credentials: true }))
 // Dodo's webhook needs the body exactly as sent to check its signature, so it comes before express.json().
