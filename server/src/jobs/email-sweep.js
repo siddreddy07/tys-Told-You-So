@@ -9,7 +9,7 @@ const DAY = 24 * 60 * 60 * 1000
  */
 export function startEmailSweep() {
   if (!resend) {
-    console.log("[email] RESEND_API_KEY or EMAIL_FROM not set: reminder emails are off")
+    console.log("[email] reminder emails are off (see src/config/resend.js); reminders show in the app only")
     return
   }
   const run = () =>

@@ -2,11 +2,12 @@ import { z } from "zod"
 
 import * as authService from "../services/auth.service.js"
 import { currencySchema } from "../lib/currency.js"
+import { EMAIL_DOMAIN_MESSAGE, isAllowedEmail } from "../lib/email-domain.js"
 import { updateProfile, withProfile } from "../services/profile.service.js"
 
 const signUpSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
-  email: z.email(),
+  email: z.email().refine(isAllowedEmail, EMAIL_DOMAIN_MESSAGE),
   password: z.string().min(8, "Password needs at least 8 characters"),
   currency: currencySchema.optional(), // chosen on the sign-up form
 })
@@ -14,7 +15,7 @@ const signUpSchema = z.object({
 const profileSchema = z.object({ currency: currencySchema })
 
 const signInSchema = z.object({
-  email: z.email(),
+  email: z.email().refine(isAllowedEmail, EMAIL_DOMAIN_MESSAGE),
   password: z.string().min(1),
 })
 
@@ -46,7 +47,8 @@ export async function signIn(req, res) {
   try {
     const body = signInSchema.safeParse(req.body)
     if (!body.success) {
-      return res.status(400).json({ error: "Enter your email and password" })
+      const domainIssue = body.error.issues.find((i) => i.message === EMAIL_DOMAIN_MESSAGE)
+      return res.status(400).json({ error: domainIssue?.message ?? "Enter your email and password" })
     }
     const user = await withProfile(await authService.signIn(body.data))
     res.json({ user })

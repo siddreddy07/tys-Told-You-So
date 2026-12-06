@@ -1,11 +1,12 @@
 import { Router } from "express"
 
+import { limits } from "../lib/rate-limit.js"
 import { requireAuth } from "../middleware/require-auth.js"
 import { deleteAllData, exportAll } from "../services/export.service.js"
 
 export const dataRoutes = Router()
 
-dataRoutes.use(requireAuth)
+dataRoutes.use(requireAuth, limits.dataExportDelete)
 
 /** Download: everything the signed-in user has, as JSON. */
 dataRoutes.get("/", async (req, res) => {

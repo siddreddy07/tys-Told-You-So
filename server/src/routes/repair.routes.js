@@ -1,11 +1,12 @@
 import { Router } from "express"
 
 import * as repairController from "../controllers/repair.controller.js"
+import { limits } from "../lib/rate-limit.js"
 import { requireAuth } from "../middleware/require-auth.js"
 
 export const repairRoutes = Router()
 
-repairRoutes.use(requireAuth)
+repairRoutes.use(requireAuth, limits.writes)
 
 repairRoutes.get("/", repairController.list)
 repairRoutes.post("/", repairController.create)
