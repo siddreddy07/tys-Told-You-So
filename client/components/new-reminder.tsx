@@ -1,6 +1,6 @@
 "use client"
 
-import { Loader2, Lock } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { SparklesSticker } from "stick-it-up"
@@ -10,16 +10,13 @@ import { ProductPicker, type PickedProduct } from "@/components/product-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { addDays, addMonths, formatDate, todayISO } from "@/lib/dates"
 import { cn } from "@/lib/utils"
-import {
-  reminderUsage,
-  useRemindersStore,
-} from "@/store/use-reminders-store"
+import { useRemindersStore } from "@/store/use-reminders-store"
 
 /**
  * At least a day's notice: the earliest is the day after tomorrow, whatever the time now
  * (on 5 Dec, even at 23:59, the 6th can't be picked). The server refuses today and earlier.
  */
-const earliestDue = () => addDays(todayISO(), 2)
+export const earliestDue = () => addDays(todayISO(), 2)
 
 const quickDates = [
   { label: "In a week", date: () => addDays(todayISO(), 7) },
@@ -30,9 +27,6 @@ const quickDates = [
 /** "+ New reminder" button that opens a short drawer: what, when, for which item. */
 export function NewReminder({ label = "+ reminder" }: { label?: string }) {
   const addReminder = useRemindersStore((s) => s.addReminder)
-  const reminders = useRemindersStore((s) => s.reminders)
-  // One open at a time. The server checks again on Save.
-  const { full } = reminderUsage(reminders)
 
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
@@ -72,21 +66,9 @@ export function NewReminder({ label = "+ reminder" }: { label?: string }) {
     <>
       <button
         type="button"
-        onClick={() => {
-          // Said before they fill anything in.
-          if (full) {
-            toast.info("One reminder at a time. Mark it done to add another.")
-            return
-          }
-          setOpen(true)
-        }}
-        aria-disabled={full}
-        className={cn(
-          "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-transform active:scale-95",
-          full ? "bg-paper-dark text-ink-soft" : "bg-ink text-white"
-        )}
+        onClick={() => setOpen(true)}
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-bold text-white transition-transform active:scale-95"
       >
-        {full && <Lock className="size-3.5" />}
         {label}
       </button>
 

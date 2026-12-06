@@ -4,6 +4,8 @@ import { Check, Loader2, Pause, Play, Undo2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { EditReminder } from "@/components/edit-reminder"
+import { WarrantyReminder } from "@/components/warranty-reminder"
 import { daysUntil, formatDate, relativeDays } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { useRemindersStore, type Reminder } from "@/store/use-reminders-store"
@@ -86,6 +88,11 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
         </button>
       ) : (
         <>
+          {reminder.kind === "service" ? (
+            <EditReminder reminder={reminder} />
+          ) : (
+            reminder.productId && <WarrantyReminder reminder={reminder} />
+          )}
           <button
             type="button"
             onClick={() => run("pause")}

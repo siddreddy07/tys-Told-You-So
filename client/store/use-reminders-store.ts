@@ -50,6 +50,10 @@ type RemindersState = {
     due: string
     productId?: string
   }) => Promise<void>
+  /** Changes the title and/or date of one of your own reminders. */
+  updateReminder: (id: string, changes: { title?: string; due?: string }) => Promise<void>
+  /** Deletes one of your own reminders. */
+  deleteReminder: (id: string) => Promise<void>
   toggleDone: (id: string) => Promise<void>
   togglePause: (id: string) => Promise<void>
   /** After a thing is deleted: the server already removed its reminders. */
@@ -59,7 +63,7 @@ type RemindersState = {
 /** Saves one change on the server and puts the server's answer in the list. */
 async function patch(
   id: string,
-  changes: Partial<Pick<Reminder, "done" | "paused">>,
+  changes: Partial<Pick<Reminder, "done" | "paused" | "title" | "due">>,
   set: (fn: (state: RemindersState) => Partial<RemindersState>) => void
 ) {
   const { reminder } = await api<{ reminder: ServerReminder }>(
@@ -100,6 +104,13 @@ export const useRemindersStore = create<RemindersState>((set, get) => ({
     set((state) => ({ reminders: [...state.reminders, fromServer(reminder)] }))
   },
 
+  updateReminder: (id, changes) => patch(id, changes, set),
+
+  deleteReminder: async (id) => {
+    await api(`/reminders/${id}`, undefined, "DELETE")
+    set((state) => ({ reminders: state.reminders.filter((r) => r.id !== id) }))
+  },
+
   toggleDone: async (id) => {
     const current = get().reminders.find((r) => r.id === id)
     if (current) await patch(id, { done: !current.done }, set)
@@ -115,9 +126,3 @@ export const useRemindersStore = create<RemindersState>((set, get) => ({
       reminders: state.reminders.filter((r) => r.productId !== productId),
     })),
 }))
-
-/** One of your own reminders open at a time. (Pro's "5 new a month" is switched off; see FRONTEND.md.) */
-export function reminderUsage(reminders: Reminder[]) {
-  const openOne = reminders.find((r) => r.kind === "service" && !r.done)
-  return { used: openOne ? 1 : 0, limit: 1, full: Boolean(openOne), openOne }
-}

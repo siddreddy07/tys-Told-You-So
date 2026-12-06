@@ -1,4 +1,5 @@
-import { boolean, date, index, integer, numeric, pgSchema, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import { boolean, date, index, integer, numeric, pgSchema, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 // Neon Auth owns this table. Declared only so our tables can reference user ids;
 // drizzle-kit never touches it (drizzle.config.js filters to "public").
@@ -141,7 +142,11 @@ export const reminders = pgTable(
     paused: boolean().notNull().default(false), // stays in the list, no nudges
     ...timestamps,
   },
-  (t) => [index().on(t.userId, t.due)]
+  // One "warranty ends" reminder per thing; their own (service) ones can be many.
+  (t) => [
+    index().on(t.userId, t.due),
+    uniqueIndex("reminders_one_warranty_per_card").on(t.warrantyCardId).where(sql`${t.kind} = 'warranty'`),
+  ]
 )
 
 // One email for a reminder, scheduled on Resend for 9 AM IST on sendOn (see email.service.js).

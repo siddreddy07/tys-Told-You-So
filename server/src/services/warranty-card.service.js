@@ -119,7 +119,9 @@ async function syncWarrantyReminder(card) {
       kind: "warranty",
       due: card.warrantyEnds,
     })
+    .onConflictDoNothing() // two saves at once: the database keeps just one per thing
     .returning({ id: reminders.id })
+  if (!created) return
   await scheduleReminderEmails(created.id)
 }
 
