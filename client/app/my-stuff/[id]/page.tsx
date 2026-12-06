@@ -14,7 +14,6 @@ import { ServiceHistory } from "@/components/service-history"
 import { StatusBadge } from "@/components/status-badge"
 import { formatMoney } from "@/lib/currencies"
 import { daysUntil, formatDate, warrantyStatus } from "@/lib/dates"
-import { useDataLoading } from "@/lib/use-data-loading"
 import {
   fetchBillsFor,
   useDocumentsStore,
@@ -40,19 +39,19 @@ export default function ProductPage() {
   const { id } = useParams<{ id: string }>()
 
   const product = useStuffStore((s) => s.products.find((p) => p.id === id))
-  const listLoading = useDataLoading()
+  const authLoading = useAuthStore((s) => s.status === "loading")
   const signedIn = useAuthStore((s) => s.status === "signed-in")
 
-  // Not in the list (it only holds the newest few)? Fetch this one thing.
+  // The list isn't loaded for this page: it fetches just this one thing (unless it's already there).
   const [missing, setMissing] = useState(false)
   useEffect(() => {
-    if (!signedIn || listLoading || product || missing) return
+    if (!signedIn || product || missing) return
     useStuffStore
       .getState()
       .fetchProduct(id)
       .catch(() => setMissing(true))
-  }, [signedIn, listLoading, product, missing, id])
-  const loading = listLoading || (signedIn && !product && !missing)
+  }, [signedIn, product, missing, id])
+  const loading = authLoading || (signedIn && !product && !missing)
 
   // The real page's shape stays in place while it loads (bones captured from it).
   return (

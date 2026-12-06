@@ -10,7 +10,7 @@ import { ListCard } from "@/components/list-card"
 import { ProductRow } from "@/components/product-row"
 import { ReminderRow } from "@/components/reminder-row"
 import { Welcome } from "@/components/welcome"
-import { warrantyStatus } from "@/lib/dates"
+import { daysUntil, warrantyStatus } from "@/lib/dates"
 import { useDataLoading, useEnsureLoaded } from "@/lib/use-data-loading"
 import { useRemindersStore, type Reminder } from "@/store/use-reminders-store"
 import { useStuffStore, type Product } from "@/store/use-stuff-store"
@@ -77,8 +77,9 @@ function Dashboard({
   const endingSoon = products.filter(
     (p) => warrantyStatus(p.warrantyEnds) === "soon"
   ).length
+  // A warranty reminder shows once it's within 2 weeks; your own (service) ones, always, soonest first.
   const nextUp = reminders
-    .filter((r) => !r.done)
+    .filter((r) => !r.done && (r.kind === "service" || daysUntil(r.due) <= 14))
     .sort((a, b) => a.due.localeCompare(b.due))
     .slice(0, 3)
   const today = new Date().toLocaleDateString("en-GB", {
@@ -122,7 +123,7 @@ function Dashboard({
             ) : (
               <EmptyState
                 title="Nothing needs you right now"
-                line="Warranty ends and services due will show up here."
+                line="Warranties ending within 2 weeks and your own reminders will show up here."
               />
             )}
           </section>
